@@ -1,4 +1,6 @@
 """认领业务服务：认领申请、审核与物品状态流转。"""
+from datetime import datetime, timedelta
+
 from app.db import get_db, now_str
 
 
@@ -119,3 +121,27 @@ def reopen_item(actor, item):
     db = get_db()
     db.execute("UPDATE items SET status='open', updated_at=? WHERE id=?", (now_str(), item["id"]))
     return True, "已重新开启该信息"
+
+
+
+def close_stale_items(days=30):
+    """把事件时间早于阈值且仍未完结的物品自动归档，并驳回其待审核认领。
+
+    返回本次归档的物品数量。
+    """
+    days = max(1, int(days))
+    threshold = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+    db = get_db()
+    rows = db.query(
+        "SELECT id FROM items WHERE status IN ('open','claiming') AND event_time < ?",
+        (threshold,),
+    )
+    now = now_str()
+    for row in rows:
+        db.execute("UPDATE items SET status='closed', updated_at=? WHERE id=?", (now, row["id"]))
+        db.execute(
+            """UPDATE claims SET status='rejected', review_note=?, reviewed_at=?
+               WHERE item_id=? AND status='pending'""",
+            ("物品已超期自动归档", now, row["id"]),
+        )
+    return len(rows)
