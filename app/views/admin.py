@@ -116,3 +116,75 @@ def claims():
         "admin/claims.html", page_title="认领审核",
         claims=get_db().query(sql, tuple(params)), status=status,
     )
+
+
+import csv
+import io
+
+from flask import Response
+from app import helpers
+
+
+def _csv_response(filename, header, rows):
+    """把二维数据编码为带 BOM 的 UTF-8 CSV 响应，方便 Excel 直接打开不乱码。"""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow(row)
+    payload = "\ufeff" + buffer.getvalue()
+    return Response(
+        payload,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=%s" % filename},
+    )
+
+
+@bp.get("/admin/export/items.csv")
+@admin_required
+def export_items_csv():
+    """导出全部物品信息，字段与后台物品列表保持一致。"""
+    rows = get_db().query(
+        """SELECT i.id, i.type, i.title, i.category, i.color, i.location, i.event_time,
+                  i.status, i.created_at, u.username, u.real_name
+           FROM items i JOIN users u ON u.id = i.user_id ORDER BY i.id"""
+    )
+    data = [
+        (
+            row["id"], helpers.type_label(row["type"]), row["title"], row["category"],
+            row["color"], row["location"], helpers.fmt_dt(row["event_time"]),
+            helpers.item_status_label(row), row["username"],
+            row["real_name"] or "", helpers.fmt_dt(row["created_at"]),
+        )
+        for row in rows
+    ]
+    return _csv_response(
+        "items.csv",
+        ["ID", "类型", "标题", "类别", "颜色", "地点", "事件时间", "状态", "发布账号", "发布人", "创建时间"],
+        data,
+    )
+
+
+@bp.get("/admin/export/claims.csv")
+@admin_required
+def export_claims_csv():
+    """导出全部认领申请，含申请人的回答与审核备注，便于线下核对。"""
+    rows = get_db().query(
+        """SELECT c.id, c.status, c.verify_input, c.message, c.review_note, c.created_at,
+                  i.title AS item_title, u.username, u.real_name
+           FROM claims c JOIN items i ON i.id = c.item_id JOIN users u ON u.id = c.applicant_id
+           ORDER BY c.id"""
+    )
+    data = [
+        (
+            row["id"], row["item_title"], row["username"], row["real_name"] or "",
+            row["verify_input"], row["message"] or "", helpers.claim_status_label(row["status"]),
+            row["review_note"] or "", helpers.fmt_dt(row["created_at"]),
+        )
+        for row in rows
+    ]
+    return _csv_response(
+        "claims.csv",
+        ["编号", "招领物品", "申请账号", "申请人", "申请人回答", "补充说明", "状态", "审核备注", "提交时间"],
+        data,
+    )
