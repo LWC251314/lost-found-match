@@ -13,16 +13,20 @@
 | 信息大厅 | 类型/类别筛选、关键词搜索（标题/描述/地点）、分页、状态标签、图片封面 |
 | 智能匹配 | 五维特征加权模型（文本 0.35 + 类别 0.20 + 颜色 0.12 + 地点 0.18 + 时间 0.15）；TF-IDF 余弦 + 关键词 Jaccard；时间指数衰减；文本门控抑制；匹配理由生成；发布即匹配；匹配中心按最低匹配度筛选与一键重算 |
 | 认领流转 | 回答验证问题提交认领申请 → 物品进入「认领审核中」→ 物主/管理员审核通过或驳回 → 通过后自动驳回其余申请、关闭物品并联动关闭申请人匹配的寻物启事 |
-| 我的管理 | 我的发布（匹配线索数、待审核认领数、完结/重新开启）；我的认领（我提交的 / 收到的申请） |
+
+| 个人中心 | 资料维护（姓名、学号唯一校验、手机号）与登录密码修改 |
+| 列表排序与导出 | 信息大厅按发布时间/事件时间排序；管理后台物品与认领 CSV 导出（带 BOM） |
+| 开放接口 | `/api/items` 分页筛选查询、`/api/stats` 平台统计 JSON |
+| 使用帮助与运维 | `/about` 帮助页、`/robots.txt`；`scripts/maintenance.py` 超期归档与匹配重算 |
 | 管理后台 | 数据看板（核心指标、类别分布条形图、近 7 天发布趋势、待审核申请）、用户角色管理、物品状态管理、认领审核 |
-| 质量保障 | 基于 Flask 测试客户端（`app.test_client()`）的 55 个单元测试，覆盖分词、匹配算法、认证权限、认领状态机与页面流程 |
+| 质量保障 | 基于 Flask 测试客户端（`app.test_client()`）的 72 个单元测试，覆盖分词、匹配算法、认证权限、认领状态机、排序导出、开放接口与页面流程 |
 
 ## 二、技术选型
 
 | 层次 | 选型 | 说明 |
 | --- | --- | --- |
 | 表示层 | 原生 HTML5 + CSS3 + JavaScript + Jinja2 模板 | 响应式布局、匹配度进度条、图片预览、字数统计、二次确认，无外部 CDN |
-| 应用层 | Python 3.9+ + Flask 3.x | 应用工厂 + 六大蓝图（Blueprint）、Jinja2 模板继承、Flask `session` 签名会话与 `flash` 闪现消息、错误处理器、静态与上传文件路由、测试客户端 |
+| 应用层 | Python 3.9+ + Flask 3.x | 应用工厂 + 九大蓝图（Blueprint）、Jinja2 模板继承、Flask `session` 签名会话与 `flash` 闪现消息、错误处理器、静态与上传文件路由、测试客户端 |
 | 业务层 | `app/services/` | 自研分词器、匹配算法 v2、匹配服务、认领服务、统计服务 |
 | 数据层 | `sqlite3` | 四张核心表 + 索引 + 外键约束，封装为 `Database` 查询助手与 `DotDict` |
 
@@ -43,7 +47,7 @@ python scripts/seed_data.py
 python run.py
 # 浏览器访问 http://127.0.0.1:5000
 
-# 4. 运行单元测试（6 个测试文件、55 个用例）
+# 4. 运行单元测试（12 个测试文件、72 个用例）
 python -m unittest discover -s tests -v
 
 # 5. 单独观察匹配算法输出（无需启动服务）
@@ -90,14 +94,15 @@ lost-found-match/
 │   │   ├── match_service.py    # 匹配触发、持久化与查询
 │   │   ├── claim_service.py    # 认领申请、审核与物品状态流转
 │   │   └── stats.py            # 统计聚合
-│   ├── views/                  # 蓝图：main / auth / items / matches / claims / admin
-│   ├── templates/              # Jinja2 模板（base、index、auth、items、matches、claims、admin、errors）
+│   ├── views/                  # 蓝图：main / auth / items / matches / claims / admin / profile / api / pages
+│   ├── templates/              # Jinja2 模板（base、index、auth、items、matches、claims、admin、pages、errors）
 │   └── static/                 # css/style.css、js/app.js、uploads/
 ├── scripts/
 │   ├── init_db.py              # 初始化空数据库
 │   ├── seed_data.py            # 重置并写入演示数据
-│   └── demo_match.py           # 匹配算法命令行演示
-├── tests/                      # 单元测试（6 个文件、55 个用例）
+│   ├── demo_match.py           # 匹配算法命令行演示
+│   └── maintenance.py          # 运维脚本：超期归档与匹配重算
+├── tests/                      # 单元测试（12 个文件、72 个用例）
 └── docs/
     ├── 01-需求分析.md
     ├── 02-数据库设计.md
@@ -105,6 +110,7 @@ lost-found-match/
     ├── 04-接口与路由说明.md
     ├── 05-使用说明书.md
     ├── 06-工作量统计.md
+    ├── 07-后续迭代记录.md
     └── 课程设计说明书.md
 ```
 
@@ -144,6 +150,10 @@ score = 0.35·text + 0.20·category + 0.12·color + 0.18·location + 0.15·time
 | POST | `/claims/<int:id>/review` | 物主/管理员 | 审核认领申请 |
 | GET | `/admin`、`/admin/users`、`/admin/items`、`/admin/claims` | 管理员 | 统计看板与管理页面 |
 | POST | `/admin/users/<int:id>/role`、`/admin/items/<int:id>/close`、`/admin/items/<int:id>/reopen` | 管理员 | 用户角色、物品状态管理 |
+| GET/POST | `/auth/profile`、POST `/auth/password` | 登录 | 个人中心：资料维护与密码修改 |
+| GET | `/admin/export/items.csv`、`/admin/export/claims.csv` | 管理员 | 物品 / 认领数据导出 |
+| GET | `/api/items`、`/api/stats` | 公开 | 物品分页查询与统计 JSON 接口 |
+| GET | `/about`、`/robots.txt` | 公开 | 使用帮助页与抓取规则 |
 
 ## 七、测试
 
@@ -153,7 +163,7 @@ python -m unittest discover -s tests -v
 
 测试覆盖：分词器（领域词典、二元字组、停用词、关键词提取）、匹配算法（文本相似度、颜色/地点/时间相似度、门控抑制、对称性、阈值排序）、认证与权限（注册校验、密码哈希、登录、开放重定向防护、管理员权限）、认领状态机（资格校验、重复申请、驳回回退、通过联动结案）、页面流程（注册→发布→匹配→认领→审核→后台）。
 
-## 八、14 天迭代开发记录
+## 八、21 天迭代开发记录（2026-12-18 ~ 2027-01-14）
 
 | 天数 | 日期 | 提交说明 | 主要完成内容 |
 | --- | --- | --- | --- |
@@ -171,6 +181,13 @@ python -m unittest discover -s tests -v
 | Day 12 | 2026-12-29 | 统一视觉风格并优化响应式与交互体验 | 样式 v2、交互脚本 v2、首页与列表/详情模板打磨 |
 | Day 13 | 2026-12-30 | 补充单元测试并修复边界问题 | 55 个单元测试、错误页、演示数据扩充、边界修复 |
 | Day 14 | 2026-12-31 | 完成课程设计说明书与项目交付文档 | 课程设计说明书、使用说明书、工作量统计与 README 终版 |
+| Day 15 | 2027-01-02 | 新增个人中心支持资料维护与密码修改 | 个人中心页面、资料校验与学号查重、修改密码、导航入口 |
+| Day 16 | 2027-01-04 | 信息大厅支持按发布时间与事件时间排序 | 排序白名单与参数校验、排序下拉框、分页保留排序参数 |
+| Day 17 | 2027-01-06 | 管理后台支持物品与认领数据 CSV 导出 | 带 BOM 的 CSV 响应、物品/认领导出接口、后台导出按钮 |
+| Day 18 | 2027-01-08 | 提供物品查询与统计的 JSON 开放接口 | `/api/items` 分页筛选接口、`/api/stats` 统计接口 |
+| Day 19 | 2027-01-10 | 新增使用帮助页面与 robots.txt 抓取规则 | 帮助与常见问题页、`robots.txt`、页脚导航 |
+| Day 20 | 2027-01-12 | 新增超期物品自动归档与数据维护脚本 | `close_stale_items` 服务、`scripts/maintenance.py`、待审认领联动驳回 |
+| Day 21 | 2027-01-14 | 补充第 15–21 天迭代记录与交付文档更新 | 后续迭代记录、CHANGELOG、工作量统计与 README 更新 |
 
 ## 九、课程交付文档
 
