@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>使用帮助</h1>
+    <p>三分钟了解平台怎么用：发布信息、查看匹配、提交认领与审核结案</p>
+  </div>
+  <a class="btn btn-primary" href="/items/new?type=lost">立即发布</a>
+</div>
+
+<div class="card">
+  <h2>一、四步走完一次失物招领</h2>
+  <ol>
+    <li><strong>发布信息</strong>：捡到物品请发布「招领信息」并设置一个只有失主能答对的验证问题；丢了东西请发布「寻物启事」。</li>
+    <li><strong>查看智能匹配</strong>：发布后系统立即计算文本、类别、颜色、地点、时间五个维度的匹配度，并给出中文匹配理由。</li>
+    <li><strong>提交认领</strong>：在招领详情页回答验证问题提交认领申请，等待物主或管理员审核。</li>
+    <li><strong>审核结案</strong>：物主在「我的认领 → 收到的申请」中对照答案，通过后物品自动结案并联动关闭失主的寻物启事。</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>二、常见问题</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>问题</th><th>解答</th></tr></thead>
+      <tbody>
+        <tr><td>发布招领信息时为什么要填验证问题？</td><td>用于防冒领：只有真正的失主才答得出物品细节（如挂件、贴纸、划痕）。</td></tr>
+        <tr><td>匹配度是怎么算出来的？</td><td>文本 0.35 + 类别 0.20 + 颜色 0.12 + 地点 0.18 + 时间 0.15 加权；文本为 TF-IDF 余弦与关键词 Jaccard 融合。</td></tr>
+        <tr><td>为什么有的信息没有匹配结果？</td><td>综合得分需达到 0.45 才会收录为线索；文本证据不足且类别不一致时还会乘以 0.6 抑制。</td></tr>
+        <tr><td>照片有什么限制？</td><td>仅支持 png/jpg/jpeg/gif/webp，单张不超过 2MB。</td></tr>
+        <tr><td>可以修改资料或密码吗？</td><td>登录后进入右上角「个人中心」即可修改姓名、学号、手机号与登录密码。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h2>三、演示账号</h2>
+  <p>管理员 <code>admin / admin123</code>，演示用户 <code>demo / 123456</code>；其余用户 <code>lisi</code>、<code>wangwu</code>、<code>zhaoliu</code>、<code>sunqi</code> 密码同为 <code>123456</code>。</p>
+  <p class="muted">需要机器可读的数据？可访问 <a href="/api/items">/api/items</a> 与 <a href="/api/stats">/api/stats</a> 查看 JSON 接口返回。</p>
+</div>
+{% endblock %}

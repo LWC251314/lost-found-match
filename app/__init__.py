@@ -7,7 +7,7 @@ from config import Config
 from app import db as db_module
 from app import helpers
 
-VIEW_MODULES = ['main', 'auth', 'items', 'matches', 'claims', 'admin', 'profile', 'api']
+VIEW_MODULES = ['main', 'auth', 'items', 'matches', 'claims', 'admin', 'profile', 'api', 'pages']
 
 
 def _load_user():
