@@ -21,6 +21,12 @@
     <option value="">全部类别</option>
     {% for cat in categories %}<option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
   </select>
+  <select name="sort" class="auto-submit" aria-label="排序方式">
+    <option value="latest" {% if sort == 'latest' %}selected{% endif %}>最新发布</option>
+    <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>最早发布</option>
+    <option value="event_desc" {% if sort == 'event_desc' %}selected{% endif %}>事件时间从新到旧</option>
+    <option value="event_asc" {% if sort == 'event_asc' %}selected{% endif %}>事件时间从旧到新</option>
+  </select>
   <button class="btn btn-primary" type="submit">搜索</button>
   <a class="btn btn-outline" href="/items">重置</a>
 </form>
@@ -55,11 +61,11 @@
 
 {% if pages > 1 %}
 <div class="pagination">
-  {% if page > 1 %}<a class="page-link" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;page={{ page - 1 }}">上一页</a>{% endif %}
+  {% if page > 1 %}<a class="page-link" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;sort={{ sort }}&amp;page={{ page - 1 }}">上一页</a>{% endif %}
   {% for p in range(1, pages + 1) %}
-  <a class="page-link {% if p == page %}active{% endif %}" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;page={{ p }}">{{ p }}</a>
+  <a class="page-link {% if p == page %}active{% endif %}" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;sort={{ sort }}&amp;page={{ p }}">{{ p }}</a>
   {% endfor %}
-  {% if page < pages %}<a class="page-link" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;page={{ page + 1 }}">下一页</a>{% endif %}
+  {% if page < pages %}<a class="page-link" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;sort={{ sort }}&amp;page={{ page + 1 }}">下一页</a>{% endif %}
 </div>
 {% endif %}
 {% else %}

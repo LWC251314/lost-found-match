@@ -1,4 +1,4 @@
-"""失物/招领信息视图（v5）：新增“我的发布”管理及完结/重新开启状态流转。"""
+"""失物/招领信息视图（v6）：信息大厅新增排序参数，支持按发布时间与事件时间排序。"""
 import os
 import uuid
 from datetime import datetime
@@ -11,6 +11,12 @@ from app.services import claim_service, match_service
 from app.validators import validate_item
 
 PER_PAGE = 8
+SORT_OPTIONS = {
+    "latest": "id DESC",
+    "oldest": "id ASC",
+    "event_desc": "event_time DESC, id DESC",
+    "event_asc": "event_time ASC, id ASC",
+}
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
 def save_uploaded_image():
@@ -62,14 +68,18 @@ def item_list():
     total = db.scalar("SELECT COUNT(*) FROM items" + where, tuple(params))
     pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
     page = min(page, pages)
+    sort = request.args.get("sort", "latest")
+    if sort not in SORT_OPTIONS:
+        sort = "latest"
+    order_by = SORT_OPTIONS[sort]
     items = db.query(
-        "SELECT * FROM items" + where + " ORDER BY id DESC LIMIT ? OFFSET ?",
+        "SELECT * FROM items" + where + " ORDER BY " + order_by + " LIMIT ? OFFSET ?",
         tuple(params) + (PER_PAGE, (page - 1) * PER_PAGE),
     )
     return render_template(
         "items/list.html", page_title="信息大厅",
         items=items, item_type=item_type, category=category, keyword=keyword,
-        page=page, pages=pages, total=total, categories=constants.CATEGORIES,
+        page=page, pages=pages, total=total, sort=sort, categories=constants.CATEGORIES,
     )
 
 
