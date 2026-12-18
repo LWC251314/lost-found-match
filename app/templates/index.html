@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>校园失物招领<br>智能匹配平台</h1>
+    <p>丢失物品别着急，发布寻物启事或招领信息，系统将自动为您匹配合适的线索。</p>
+    <div class="hero-actions">
+      <a class="btn btn-light" href="/items?type=lost">查看寻物启事</a>
+      <a class="btn btn-light" href="/items?type=found">查看招领信息</a>
+    </div>
+  </div>
+</section>
+
+<h2 class="section-title">平台特色</h2>
+<div class="steps">
+  <div class="step"><span class="step-num">1</span><h3>发布信息</h3><p>填写物品名称、类别、颜色、地点与时间，快速发布寻物或招领信息。</p></div>
+  <div class="step"><span class="step-num">2</span><h3>智能匹配</h3><p>系统基于分词与文本相似度算法，自动比较寻物与招领信息的关联程度。</p></div>
+  <div class="step"><span class="step-num">3</span><h3>验证认领</h3><p>通过防冒领验证问题确认归属，保障物品归还给真正的失主。</p></div>
+  <div class="step"><span class="step-num">4</span><h3>完成归还</h3><p>物主审核通过后完成认领，双方共同见证失物回家。</p></div>
+</div>
+{% endblock %}

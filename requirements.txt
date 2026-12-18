@@ -1,0 +1,4 @@
+# 运行环境：Python 3.9 及以上
+# Web 框架：Flask 3.x（模板引擎 Jinja2、WSGI 服务器 Werkzeug）
+# 数据库：SQLite（Python 标准库 sqlite3，无需额外安装）
+Flask>=3.0,<4.0

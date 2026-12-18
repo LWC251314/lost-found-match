@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title|default('首页') }} - 校园失物招领智能匹配系统{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container nav-wrap">
+    <a class="brand" href="/">
+      <span class="brand-mark">寻</span>
+      <span class="brand-text">校园失物招领<small>智能匹配系统</small></span>
+    </a>
+    <nav class="main-nav">
+      <a href="/">首页</a>
+    </nav>
+    <div class="nav-actions">
+      
+    </div>
+  </div>
+</header>
+<main class="container page">
+  {% if flashes %}
+  <div class="flash-stack">
+    {% for flash_kind, flash_msg in flashes %}
+    <div class="flash flash-{{ flash_kind }}"><span>{{ flash_msg }}</span><button type="button" class="flash-close" aria-label="关闭">&times;</button></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div><strong>校园失物招领智能匹配系统</strong><p>B/S 架构课程设计 · Python Flask + Jinja2 + SQLite + 多特征加权匹配算法</p></div>
+    <div class="footer-links"><a href="/items?type=lost">寻物启事</a><a href="/items?type=found">招领信息</a><a href="/matches">智能匹配</a></div>
+  </div>
+</footer>
+
+</body>
+</html>
