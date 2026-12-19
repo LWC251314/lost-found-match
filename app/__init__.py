@@ -1,8 +1,9 @@
-"""应用工厂（初始版本）：仅创建 Flask 应用并注册首页蓝图。"""
+"""应用工厂（数据库接入版本）：初始化 SQLite 并注册蓝图。"""
 import os
 
 from flask import Flask
 from config import Config
+from app import db as db_module
 
 VIEW_MODULES = ["main"]
 
@@ -16,8 +17,10 @@ def create_app(db_path=None, upload_dir=None, secret_key=None, debug=False):
     )
     app.config.update(
         SECRET_KEY=secret_key or Config.SECRET_KEY,
+        DB_PATH=db_path or Config.DB_PATH,
         DEBUG=debug,
     )
+    db_module.init_db(app.config["DB_PATH"])
     for name in VIEW_MODULES:
         module = __import__("app.views.%s" % name, fromlist=["bp"])
         app.register_blueprint(module.bp)
