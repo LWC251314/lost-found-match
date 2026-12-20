@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h1>注册新账号</h1>
+    <p class="auth-sub">加入校园失物招领平台，一起帮助失物回家</p>
+    <form method="post" action="/auth/register" novalidate>
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="form-grid">
+        <div class="field {% if errors.get('username') %}has-error{% endif %}">
+          <label for="username">用户名<span class="required">*</span></label>
+          <input type="text" id="username" name="username" value="{{ form.get('username', '') }}" placeholder="3-20 位字母、数字或下划线">
+          {% if errors.get('username') %}<span class="field-error">{{ errors.get('username') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('real_name') %}has-error{% endif %}">
+          <label for="real_name">姓名 / 昵称<span class="required">*</span></label>
+          <input type="text" id="real_name" name="real_name" value="{{ form.get('real_name', '') }}" placeholder="例如：张同学">
+          {% if errors.get('real_name') %}<span class="field-error">{{ errors.get('real_name') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('password') %}has-error{% endif %}">
+          <label for="password">密码<span class="required">*</span></label>
+          <input type="password" id="password" name="password" placeholder="不少于 6 位">
+          {% if errors.get('password') %}<span class="field-error">{{ errors.get('password') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('password2') %}has-error{% endif %}">
+          <label for="password2">确认密码<span class="required">*</span></label>
+          <input type="password" id="password2" name="password2" placeholder="请再次输入密码">
+          {% if errors.get('password2') %}<span class="field-error">{{ errors.get('password2') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('student_id') %}has-error{% endif %}">
+          <label for="student_id">学号（选填）</label>
+          <input type="text" id="student_id" name="student_id" value="{{ form.get('student_id', '') }}" placeholder="用于认领时核验身份">
+          {% if errors.get('student_id') %}<span class="field-error">{{ errors.get('student_id') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('phone') %}has-error{% endif %}">
+          <label for="phone">手机号（选填）</label>
+          <input type="text" id="phone" name="phone" value="{{ form.get('phone', '') }}" placeholder="方便物主与您联系">
+          {% if errors.get('phone') %}<span class="field-error">{{ errors.get('phone') }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-block">注册并登录</button>
+      </div>
+    </form>
+    <p class="auth-foot">已有账号？<a href="/auth/login{% if next %}?next={{ next }}{% endif %}">直接登录</a></p>
+  </div>
+</div>
+{% endblock %}
