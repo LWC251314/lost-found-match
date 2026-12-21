@@ -3,19 +3,52 @@
 <section class="hero">
   <div>
     <h1>校园失物招领<br>智能匹配平台</h1>
-    <p>丢失物品别着急，发布寻物启事或招领信息，系统将自动为您匹配合适的线索。</p>
+    <p>发布寻物启事或招领信息，系统将自动为您匹配最可能的线索。</p>
     <div class="hero-actions">
-      <a class="btn btn-light" href="/items?type=lost">查看寻物启事</a>
+      <a class="btn btn-light" href="/items/new?type=lost">发布寻物启事</a>
       <a class="btn btn-light" href="/items?type=found">查看招领信息</a>
     </div>
   </div>
 </section>
 
-<h2 class="section-title">平台特色</h2>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>最新寻物启事</h2><a href="/items?type=lost">查看全部</a></div>
+    {% if recent_lost %}
+    <div class="mini-list">
+      {% for item in recent_lost %}
+      <a class="mini-item" href="/items/{{ item.id }}">
+        <strong>{{ item.title }} <span class="badge badge-lost">寻物</span></strong>
+        <span class="muted">{{ item.category }} · {{ item.location }} · {{ fmt_dt(item.event_time) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><p>暂无寻物启事</p><span class="muted">快来发布第一条寻物信息吧</span></div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>最新招领信息</h2><a href="/items?type=found">查看全部</a></div>
+    {% if recent_found %}
+    <div class="mini-list">
+      {% for item in recent_found %}
+      <a class="mini-item" href="/items/{{ item.id }}">
+        <strong>{{ item.title }} <span class="badge badge-found">招领</span></strong>
+        <span class="muted">{{ item.category }} · {{ item.location }} · {{ fmt_dt(item.event_time) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><p>暂无招领信息</p><span class="muted">捡到物品的同学欢迎发布招领信息</span></div>
+    {% endif %}
+  </div>
+</div>
+
+<h2 class="section-title">使用流程</h2>
 <div class="steps">
-  <div class="step"><span class="step-num">1</span><h3>发布信息</h3><p>填写物品名称、类别、颜色、地点与时间，快速发布寻物或招领信息。</p></div>
-  <div class="step"><span class="step-num">2</span><h3>智能匹配</h3><p>系统基于分词与文本相似度算法，自动比较寻物与招领信息的关联程度。</p></div>
-  <div class="step"><span class="step-num">3</span><h3>验证认领</h3><p>通过防冒领验证问题确认归属，保障物品归还给真正的失主。</p></div>
-  <div class="step"><span class="step-num">4</span><h3>完成归还</h3><p>物主审核通过后完成认领，双方共同见证失物回家。</p></div>
+  <div class="step"><span class="step-num">1</span><h3>发布信息</h3><p>填写物品名称、类别、颜色、地点与时间。</p></div>
+  <div class="step"><span class="step-num">2</span><h3>智能匹配</h3><p>系统自动比较寻物与招领信息的关联程度。</p></div>
+  <div class="step"><span class="step-num">3</span><h3>验证认领</h3><p>回答验证问题，确认物品归属。</p></div>
+  <div class="step"><span class="step-num">4</span><h3>完成归还</h3><p>物主审核通过，失物顺利回家。</p></div>
 </div>
 {% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="breadcrumb"><a href="/">首页</a> / <a href="/items">信息大厅</a> / <span>{{ item.title }}</span></div>
+<div class="card">
+  <div class="detail-tags">
+    <span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
+    <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
+    <span class="tag tag-plain">{{ item.category }}</span>
+  </div>
+  <h1>{{ item.title }}</h1>
+  <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }}</p>
+  <div class="detail-body">
+    <dl class="detail-meta">
+      <div><dt>物品类别</dt><dd>{{ item.category }}</dd></div>
+      <div><dt>物品颜色</dt><dd>{{ item.color }}</dd></div>
+      <div><dt>地点</dt><dd>{{ item.location }}</dd></div>
+      <div><dt>时间</dt><dd>{{ fmt_dt(item.event_time) }}</dd></div>
+      <div class="full"><dt>详细描述</dt><dd>{{ item.description }}</dd></div>
+    </dl>
+  </div>
+</div>
+<a class="btn btn-outline" href="/items">返回信息大厅</a>
+{% endblock %}

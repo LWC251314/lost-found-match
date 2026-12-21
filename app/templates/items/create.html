@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>发布{{ type_label(item_type) }}</h1>
+    <p>请尽量完整地填写物品特征，信息越详细，智能匹配越准确</p>
+  </div>
+</div>
+
+<div class="card">
+  <form method="post" action="/items/new" novalidate>
+    <input type="hidden" name="type" value="{{ item_type }}">
+    <div class="form-grid">
+      <div class="field full {% if errors.get('title') %}has-error{% endif %}">
+        <label for="title">标题<span class="required">*</span></label>
+        <input type="text" id="title" name="title" value="{{ form.get('title', '') }}" placeholder="例如：黑色折叠雨伞 / 校园卡">
+        {% if errors.get('title') %}<span class="field-error">{{ errors.get('title') }}</span>{% endif %}
+      </div>
+      <div class="field {% if errors.get('category') %}has-error{% endif %}">
+        <label for="category">物品类别<span class="required">*</span></label>
+        <select id="category" name="category">
+          <option value="">请选择类别</option>
+          {% for cat in categories %}<option value="{{ cat }}" {% if form.get('category', '') == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+        </select>
+        {% if errors.get('category') %}<span class="field-error">{{ errors.get('category') }}</span>{% endif %}
+      </div>
+      <div class="field {% if errors.get('color') %}has-error{% endif %}">
+        <label for="color">主要颜色<span class="required">*</span></label>
+        <select id="color" name="color">
+          {% for color in colors %}<option value="{{ color }}" {% if form.get('color', '') == color %}selected{% endif %}>{{ color }}</option>{% endfor %}
+        </select>
+        {% if errors.get('color') %}<span class="field-error">{{ errors.get('color') }}</span>{% endif %}
+      </div>
+      <div class="field {% if errors.get('location') %}has-error{% endif %}">
+        <label for="location">{% if item_type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}<span class="required">*</span></label>
+        <select id="location" name="location">
+          <option value="">请选择地点</option>
+          {% for area, places in location_options %}
+          <optgroup label="{{ area }}">
+            {% for place in places %}<option value="{{ place }}" {% if form.get('location', '') == place %}selected{% endif %}>{{ place }}</option>{% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+        {% if errors.get('location') %}<span class="field-error">{{ errors.get('location') }}</span>{% endif %}
+      </div>
+      <div class="field {% if errors.get('event_time') %}has-error{% endif %}">
+        <label for="event_time">{% if item_type == 'lost' %}丢失时间{% else %}拾取时间{% endif %}<span class="required">*</span></label>
+        <input type="datetime-local" id="event_time" name="event_time" value="{{ form.get('event_time', '') }}">
+        {% if errors.get('event_time') %}<span class="field-error">{{ errors.get('event_time') }}</span>{% endif %}
+      </div>
+      <div class="field full {% if errors.get('description') %}has-error{% endif %}">
+        <label for="description">详细描述<span class="required">*</span></label>
+        <textarea id="description" name="description" placeholder="描述物品特征，如品牌、型号、颜色、图案、磨损情况等（5-500 字）">{{ form.get('description', '') }}</textarea>
+        {% if errors.get('description') %}<span class="field-error">{{ errors.get('description') }}</span>{% endif %}
+      </div>
+      <div class="field {% if errors.get('verify_question') %}has-error{% endif %}">
+        <label for="verify_question">验证问题{% if item_type == 'found' %}<span class="required">*</span>{% endif %}</label>
+        <input type="text" id="verify_question" name="verify_question" value="{{ form.get('verify_question', '') }}" placeholder="例如：物品上有什么特殊标记？">
+        <span class="hint">用于防冒领，仅物主与管理员可见答案</span>
+        {% if errors.get('verify_question') %}<span class="field-error">{{ errors.get('verify_question') }}</span>{% endif %}
+      </div>
+      <div class="field {% if errors.get('verify_answer') %}has-error{% endif %}">
+        <label for="verify_answer">验证答案{% if item_type == 'found' %}<span class="required">*</span>{% endif %}</label>
+        <input type="text" id="verify_answer" name="verify_answer" value="{{ form.get('verify_answer', '') }}" placeholder="认领人需要回答正确才可通过审核">
+        {% if errors.get('verify_answer') %}<span class="field-error">{{ errors.get('verify_answer') }}</span>{% endif %}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">发布信息</button>
+      <a class="btn btn-outline" href="/items">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

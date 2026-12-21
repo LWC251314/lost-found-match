@@ -1,5 +1,8 @@
-"""表单校验：注册与登录。"""
+"""表单校验：注册、登录与失物招领信息发布。"""
 import re
+from datetime import datetime
+
+from app import constants
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
 PHONE_RE = re.compile(r"^1[3-9]\d{9}$")
@@ -44,3 +47,64 @@ def validate_login(form):
     if not password:
         errors["password"] = "请输入密码"
     return {"username": username, "password": password}, errors
+
+
+ALLOWED_TIME_FORMATS = ("%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d")
+
+
+def parse_event_time(text):
+    """解析 datetime-local 或常见日期格式，非法时返回 None。"""
+    text = (text or "").strip()
+    for fmt in ALLOWED_TIME_FORMATS:
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def validate_item(form, item_type):
+    title = form.get("title", "").strip()
+    category = form.get("category", "").strip()
+    color = form.get("color", "").strip() or "其他"
+    location = form.get("location", "").strip()
+    event_time_raw = form.get("event_time", "").strip()
+    description = form.get("description", "").strip()
+    verify_question = form.get("verify_question", "").strip()
+    verify_answer = form.get("verify_answer", "").strip()
+    errors = {}
+    if item_type not in ("lost", "found"):
+        errors["type"] = "信息类型不合法"
+    if not 2 <= len(title) <= 50:
+        errors["title"] = "标题长度需为 2-50 个字符"
+    if category not in constants.CATEGORIES:
+        errors["category"] = "请选择有效的物品类别"
+    if color not in constants.COLORS:
+        errors["color"] = "请选择有效的颜色"
+    if not 2 <= len(location) <= 40:
+        errors["location"] = "地点长度需为 2-40 个字符"
+    event_time = parse_event_time(event_time_raw)
+    if event_time is None:
+        errors["event_time"] = "请选择有效的日期时间"
+    elif event_time > datetime.now().replace(microsecond=0):
+        errors["event_time"] = "事件时间不能晚于当前时间"
+    if not 5 <= len(description) <= 500:
+        errors["description"] = "请详细描述物品特征（5-500 字）"
+    if item_type == "found":
+        if not verify_question:
+            errors["verify_question"] = "招领信息必须设置防冒领验证问题"
+        if not verify_answer:
+            errors["verify_answer"] = "请设置验证问题的答案"
+    elif verify_answer and not verify_question:
+        errors["verify_question"] = "设置验证答案时请同时填写验证问题"
+    data = {
+        "title": title,
+        "category": category,
+        "color": color,
+        "location": location,
+        "event_time": event_time.strftime("%Y-%m-%d %H:%M") if event_time else "",
+        "description": description,
+        "verify_question": verify_question,
+        "verify_answer": verify_answer,
+    }
+    return data, errors
