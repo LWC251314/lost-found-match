@@ -1,48 +1,63 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="flex between wrap" style="margin-bottom:16px;">
+<div class="page-head">
   <div>
-    <h1 style="margin-bottom:4px;">信息大厅</h1>
-    <p class="muted">浏览全部寻物启事与招领信息</p>
+    <h1>信息大厅</h1>
+    <p>浏览全部寻物启事与招领信息，共 {{ total }} 条</p>
   </div>
   <a class="btn btn-primary" href="/items/new?type=lost">发布信息</a>
 </div>
 
 <div class="chip-row">
-  <a class="chip {% if not item_type %}active{% endif %}" href="/items">全部</a>
-  <a class="chip {% if item_type == 'lost' %}active{% endif %}" href="/items?type=lost">寻物启事</a>
-  <a class="chip {% if item_type == 'found' %}active{% endif %}" href="/items?type=found">招领信息</a>
+  <a class="chip {% if not item_type %}active{% endif %}" href="/items?category={{ category }}&amp;q={{ keyword }}">全部</a>
+  <a class="chip {% if item_type == 'lost' %}active{% endif %}" href="/items?type=lost&amp;category={{ category }}&amp;q={{ keyword }}">寻物启事</a>
+  <a class="chip {% if item_type == 'found' %}active{% endif %}" href="/items?type=found&amp;category={{ category }}&amp;q={{ keyword }}">招领信息</a>
 </div>
 
-<div class="card" style="padding:14px 18px;">
-  <form method="get" action="/items" class="flex wrap">
-    {% if item_type %}<input type="hidden" name="type" value="{{ item_type }}">{% endif %}
-    <select name="category">
-      <option value="">全部类别</option>
-      {% for cat in categories %}<option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
-    </select>
-    <button class="btn btn-primary btn-sm" type="submit">筛选</button>
-  </form>
-</div>
+<form class="filter-bar" method="get" action="/items">
+  {% if item_type %}<input type="hidden" name="type" value="{{ item_type }}">{% endif %}
+  <input type="text" name="q" value="{{ keyword }}" placeholder="搜索标题、描述或地点，例如：黑色雨伞 / 图书馆">
+  <select name="category" class="auto-submit">
+    <option value="">全部类别</option>
+    {% for cat in categories %}<option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit">搜索</button>
+  <a class="btn btn-outline" href="/items">重置</a>
+</form>
 
 {% if items %}
 <div class="item-grid">
   {% for item in items %}
   <a class="item-card" href="/items/{{ item.id }}">
-    <div class="item-cover">{{ type_label(item.type) }}</div>
+    <div class="item-cover {{ item.type }}">
+      {% if item.image %}<img src="/static/uploads/{{ item.image }}" alt="{{ item.title }}">{% else %}{{ type_label(item.type) }}{% endif %}
+    </div>
     <div class="item-body">
-      <div class="item-title">{{ item.title }}</div>
+      <div class="item-title-row">
+        <span class="item-title">{{ item.title }}</span>
+        <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
+      </div>
       <div class="item-meta">{{ item.category }} · {{ item.color }}</div>
-      <div class="item-desc">{{ truncate(item.description, 48) }}</div>
+      <div class="item-desc">{{ truncate(item.description, 46) }}</div>
       <div class="item-foot">
         <span>{{ item.location }}</span>
-        <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
+        <span>{{ fmt_date(item.event_time) }}</span>
       </div>
     </div>
   </a>
   {% endfor %}
 </div>
+
+{% if pages > 1 %}
+<div class="pagination">
+  {% if page > 1 %}<a class="page-link" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;page={{ page - 1 }}">上一页</a>{% endif %}
+  {% for p in range(1, pages + 1) %}
+  <a class="page-link {% if p == page %}active{% endif %}" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;page={{ p }}">{{ p }}</a>
+  {% endfor %}
+  {% if page < pages %}<a class="page-link" href="/items?type={{ item_type }}&amp;category={{ category }}&amp;q={{ keyword }}&amp;page={{ page + 1 }}">下一页</a>{% endif %}
+</div>
+{% endif %}
 {% else %}
-<div class="empty-state"><p>暂时没有符合条件的信息</p><span class="muted">换个筛选条件，或发布一条新的信息</span></div>
+<div class="empty-state"><p>暂时没有符合条件的信息</p><span class="muted">换个关键词试试，或发布一条新的寻物/招领信息</span></div>
 {% endif %}
 {% endblock %}
