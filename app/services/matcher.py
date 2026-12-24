@@ -1,19 +1,36 @@
-"""智能匹配算法 v1：文本相似度（TF-IDF 余弦 + 关键词 Jaccard）与类别相似度。
+"""智能匹配算法 v2：多特征加权评分模型与可解释匹配理由。
 
-发布物品时先计算文本特征，再与候选集合逐一比对并输出得分与理由。
-后续 v2 将在此基础上融合颜色、地点与时间衰减特征。
+评分公式：
+    score = 0.35 * 文本相似度 + 0.20 * 类别相似度 + 0.12 * 颜色相似度
+          + 0.18 * 地点相似度 + 0.15 * 时间接近度
+
+其中时间接近度采用指数衰减 exp(-Δt / 72h)；当文本证据不足（<0.15）且类别不完全
+一致时，对总分乘以 0.6 的抑制系数以降低误匹配。总分达到阈值（默认 0.45）才认定为匹配。
 """
 import math
 from collections import Counter
+from datetime import datetime
 
 from app import constants
 from app.services.tokenizer import keyword_tokens, tokenize
 
-VERSION = "1.0"
-WEIGHT_TEXT = 0.7
-WEIGHT_CATEGORY = 0.3
-DEFAULT_THRESHOLD = 0.30
+VERSION = "2.0"
+WEIGHTS = {
+    "text": 0.35,
+    "category": 0.20,
+    "color": 0.12,
+    "location": 0.18,
+    "time": 0.15,
+}
+TEXT_WEIGHT_TFIDF = 0.6
+TEXT_WEIGHT_KEYWORD = 0.4
+TIME_DECAY_HOURS = 72.0
+TEXT_GATE_THRESHOLD = 0.15
+TEXT_GATE_FACTOR = 0.6
+DEFAULT_THRESHOLD = 0.45
 TOP_N = 10
+
+_TIME_FORMATS = ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d")
 
 
 def item_text(item):
@@ -65,47 +82,99 @@ def jaccard(set_a, set_b):
 def text_similarity(text_a, text_b, idf=None):
     """文本相似度 = 0.6 * TF-IDF 余弦 + 0.4 * 关键词 Jaccard。"""
     idf = idf or {}
-    tokens_a = tokenize(text_a)
-    tokens_b = tokenize(text_b)
-    vector_a = tfidf_vector(tokens_a, idf)
-    vector_b = tfidf_vector(tokens_b, idf)
+    vector_a = tfidf_vector(tokenize(text_a), idf)
+    vector_b = tfidf_vector(tokenize(text_b), idf)
     cos = cosine(vector_a, vector_b)
-    kw_a = set(keyword_tokens(text_a))
-    kw_b = set(keyword_tokens(text_b))
-    jac = jaccard(kw_a, kw_b)
-    return round(0.6 * cos + 0.4 * jac, 4)
+    jac = jaccard(set(keyword_tokens(text_a)), set(keyword_tokens(text_b)))
+    return round(TEXT_WEIGHT_TFIDF * cos + TEXT_WEIGHT_KEYWORD * jac, 4)
+
+
+def parse_datetime(value):
+    """解析数据库中的时间字符串，失败时返回 None。"""
+    text = str(value or "").strip()
+    for fmt in _TIME_FORMATS:
+        try:
+            return datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def time_similarity(time_a, time_b):
+    """时间接近度：exp(-|Δt| / 72h)，缺失时间按 0.5 处理。"""
+    moment_a = parse_datetime(time_a)
+    moment_b = parse_datetime(time_b)
+    if moment_a is None or moment_b is None:
+        return 0.5, None
+    hours = abs((moment_a - moment_b).total_seconds()) / 3600.0
+    return round(math.exp(-hours / TIME_DECAY_HOURS), 4), hours
+
+
+def _build_reasons(category_score, text_score, color_score, location_score, time_score, hours, item_a, item_b):
+    reasons = []
+    if category_score >= 0.99:
+        reasons.append("类别一致：%s" % item_a["category"])
+    elif category_score >= 0.35:
+        reasons.append("类别相近：%s / %s" % (item_a["category"], item_b["category"]))
+    if text_score >= 0.55:
+        reasons.append("描述文本高度相似（%.2f）" % text_score)
+    elif text_score >= 0.3:
+        reasons.append("描述文本部分相似（%.2f）" % text_score)
+    if color_score >= 0.99:
+        reasons.append("颜色一致：%s" % item_a["color"])
+    elif color_score >= 0.55:
+        reasons.append("色系相近：%s / %s" % (item_a["color"], item_b["color"]))
+    if location_score >= 0.99:
+        reasons.append("地点一致：%s" % item_a["location"])
+    elif location_score >= 0.6:
+        area = constants.location_area(item_a["location"]) or constants.location_area(item_b["location"])
+        reasons.append("地点相近：同属%s" % (area or "同一区域"))
+    if hours is not None and time_score >= 0.7:
+        reasons.append("时间接近（相差约 %.1f 小时）" % hours)
+    elif time_score >= 0.4:
+        reasons.append("时间相隔较近")
+    return reasons
 
 
 def match_items(item_a, item_b, idf=None):
-    """计算两条信息的匹配得分（v1 简化模型）。"""
+    """计算两条信息的综合匹配度（0~1），返回总分、分项得分与匹配理由。"""
     text_score = text_similarity(item_text(item_a), item_text(item_b), idf)
-    category_score = constants.category_similarity(item_a["category"], item_b["category"])
-    score = round(WEIGHT_TEXT * text_score + WEIGHT_CATEGORY * category_score, 4)
-    reasons = []
-    if text_score >= 0.5:
-        reasons.append("描述文本相似度较高（%.2f）" % text_score)
-    elif text_score >= 0.25:
-        reasons.append("描述文本部分相似（%.2f）" % text_score)
-    if category_score >= 0.99:
-        reasons.append("类别一致：%s" % item_a["category"])
-    elif category_score >= 0.4:
-        reasons.append("类别相近：%s / %s" % (item_a["category"], item_b["category"]))
+    category_score = round(constants.category_similarity(item_a["category"], item_b["category"]), 4)
+    color_score = round(constants.color_similarity(item_a.get("color"), item_b.get("color")), 4)
+    location_score = round(constants.location_similarity(item_a.get("location"), item_b.get("location")), 4)
+    time_score, hours = time_similarity(item_a.get("event_time"), item_b.get("event_time"))
+
+    score = (
+        WEIGHTS["text"] * text_score
+        + WEIGHTS["category"] * category_score
+        + WEIGHTS["color"] * color_score
+        + WEIGHTS["location"] * location_score
+        + WEIGHTS["time"] * time_score
+    )
+    gated = False
+    if text_score < TEXT_GATE_THRESHOLD and category_score < 0.99:
+        score *= TEXT_GATE_FACTOR
+        gated = True
+    score = round(min(1.0, max(0.0, score)), 4)
+
+    reasons = _build_reasons(category_score, text_score, color_score, location_score, time_score, hours, item_a, item_b)
     if not reasons:
         reasons.append("综合特征匹配度 %.0f%%" % (score * 100))
     return {
         "score": score,
         "text_score": text_score,
         "category_score": category_score,
-        "color_score": 0.0,
-        "location_score": 0.0,
-        "time_score": 0.0,
+        "color_score": color_score,
+        "location_score": location_score,
+        "time_score": time_score,
+        "gated": gated,
         "reasons": reasons,
         "version": VERSION,
     }
 
 
 def rank_matches(item, candidates, idf=None, threshold=DEFAULT_THRESHOLD, top_n=TOP_N):
-    """对候选集合打分、按阈值过滤并返回 Top-N。"""
+    """对候选集合打分、按阈值过滤并按得分降序返回 Top-N。"""
     results = []
     for candidate in candidates:
         result = match_items(item, candidate, idf)
