@@ -1,4 +1,4 @@
-"""失物/招领信息视图（v2）：新增关键词搜索、分页与图片上传。"""
+"""失物/招领信息视图（v3）：发布后自动触发智能匹配并在详情页展示推荐线索。"""
 import os
 import uuid
 from datetime import datetime
@@ -7,6 +7,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from app import constants
 from app.db import get_db, now_str
 from app.security import login_required
+from app.services import match_service
 from app.validators import validate_item
 
 PER_PAGE = 8
@@ -117,17 +118,29 @@ def item_create():
             data["verify_question"], data["verify_answer"], "open", now, now,
         ),
     )
-    flash("信息发布成功", "success")
+    hits = match_service.run_matching_for_item(item_id)
+    if hits:
+        flash(
+            "信息发布成功！智能匹配引擎为您找到 %d 条高相关线索，可在下方匹配推荐中查看" % len(hits),
+            "success",
+        )
+    else:
+        flash("信息发布成功！系统将持续为您进行智能匹配", "success")
     return redirect("/items/%d" % item_id)
 
 
 @bp.get("/items/<int:id>")
 def item_detail(id):
-    item = get_db().query_one(
+    db = get_db()
+    item = db.query_one(
         """SELECT i.*, u.username, u.real_name
            FROM items i JOIN users u ON u.id = i.user_id WHERE i.id=?""",
         (id,),
     )
     if item is None:
         abort(404)
-    return render_template("items/detail.html", page_title=item["title"], item=item)
+    matches = match_service.get_matches_for_item(id, 6)
+    return render_template(
+        "items/detail.html", page_title=item["title"],
+        item=item, matches=matches,
+    )

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>智能匹配中心</h1>
+    <p>以下为与您发布的寻物启事 / 招领信息相关的匹配线索，按综合匹配度降序排列</p>
+  </div>
+  <form method="post" action="/matches/refresh" data-confirm="将为您的全部进行中信息重新计算匹配，是否继续？">
+    <button type="submit" class="btn btn-primary">重新计算匹配</button>
+  </form>
+</div>
+
+<div class="filter-bar">
+  <form method="get" action="/matches" class="flex wrap" style="width:100%;">
+    <label class="muted" for="min_score">最低匹配度</label>
+    <select id="min_score" name="min_score" class="auto-submit">
+      <option value="0" {% if min_score == 0 %}selected{% endif %}>全部线索</option>
+      <option value="0.5" {% if min_score == 0.5 %}selected{% endif %}>50% 及以上</option>
+      <option value="0.6" {% if min_score == 0.6 %}selected{% endif %}>60% 及以上</option>
+      <option value="0.7" {% if min_score == 0.7 %}selected{% endif %}>70% 及以上</option>
+    </select>
+    <button class="btn btn-outline btn-sm" type="submit">筛选</button>
+    <span class="muted">共 {{ matches|length }} 条匹配线索 · 算法收录阈值 {{ score_pct(threshold) }}</span>
+  </form>
+</div>
+
+{% if matches %}
+<div class="match-list">
+  {% for m in matches %}
+  <div class="match-card">
+    <div class="match-score {{ score_level(m.score) }}"><strong>{{ score_pct(m.score) }}</strong><span>匹配度</span></div>
+    <div class="match-info">
+      <div class="match-title">
+        <a href="/items/{{ m.my_item_id }}">{{ m.my_title }}</a>
+        <span class="muted">（{{ '寻物启事' if m.mine_is_lost else '招领信息' }}）</span>
+        <span class="muted">匹配</span>
+        <a href="/items/{{ m.other_item_id }}">{{ m.other_title }}</a>
+        <span class="badge badge-{{ m.other_type }}">{{ type_label(m.other_type) }}</span>
+        <span class="tag {{ item_status_class({'status': m.other_status, 'type': m.other_type}) }}">{{ item_status_label({'status': m.other_status, 'type': m.other_type}) }}</span>
+      </div>
+      <div class="muted">对方信息：{{ m.other_location }} · {{ fmt_dt(m.other_time) }}</div>
+      <div class="score-bar"><div class="score-fill {{ score_level(m.score) }}" style="width: {{ score_pct(m.score) }}"></div></div>
+      <div class="breakdown">
+        <div class="breakdown-item"><span class="k">文本</span><span class="v">{{ score_pct(m.text_score) }}</span></div>
+        <div class="breakdown-item"><span class="k">类别</span><span class="v">{{ score_pct(m.category_score) }}</span></div>
+        <div class="breakdown-item"><span class="k">颜色</span><span class="v">{{ score_pct(m.color_score) }}</span></div>
+        <div class="breakdown-item"><span class="k">地点</span><span class="v">{{ score_pct(m.location_score) }}</span></div>
+        <div class="breakdown-item"><span class="k">时间</span><span class="v">{{ score_pct(m.time_score) }}</span></div>
+      </div>
+      <div class="reason-tags">
+        {% for reason in m.reason_list %}<span class="reason-tag">{{ reason }}</span>{% endfor %}
+      </div>
+      <div class="mt-16 flex wrap">
+        <a class="btn btn-primary btn-sm" href="/items/{{ m.other_item_id }}">查看对方信息</a>
+        {% if m.other_type == 'found' and m.other_status != 'closed' %}
+        <a class="btn btn-outline btn-sm" href="/items/{{ m.other_item_id }}">前往申请认领</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <p>暂时没有匹配线索</p>
+  <span class="muted">您可以先发布寻物启事或招领信息，系统会自动计算并推荐匹配结果</span>
+  <div class="mt-16 flex" style="justify-content:center;">
+    <a class="btn btn-primary" href="/items/new?type=lost">发布寻物启事</a>
+    <a class="btn btn-outline" href="/items/new?type=found">发布招领信息</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

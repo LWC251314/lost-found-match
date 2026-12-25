@@ -17,6 +17,8 @@
       <a href="/">首页</a>
       <a href="/items?type=lost">寻物启事</a>
       <a href="/items?type=found">招领信息</a>
+      <a href="/matches">智能匹配</a>
+      {% if current_user %}<a href="/items/new?type=lost">发布信息</a>{% endif %}
     </nav>
     <div class="nav-actions">
       {% if current_user %}<a class="btn btn-primary btn-sm" href="/items/new?type=lost">发布信息</a><span class="user-chip"><span class="avatar">{{ current_user.real_name[:1] or current_user.username[:1] }}</span>{{ current_user.real_name or current_user.username }}</span><a class="nav-link" href="/auth/logout">退出</a>{% else %}<a class="nav-link" href="/auth/login">登录</a><a class="btn btn-primary btn-sm" href="/auth/register">注册</a>{% endif %}

@@ -1,35 +1,71 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="breadcrumb"><a href="/">首页</a> / <a href="/items">信息大厅</a> / <span>{{ item.title }}</span></div>
-<div class="card">
-  <div class="detail-tags">
-    <span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
-    <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
-    <span class="tag tag-plain">{{ item.category }}</span>
+<div class="detail-layout">
+  <div>
+    <div class="card">
+      <div class="detail-tags">
+        <span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
+        <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
+        <span class="tag tag-plain">{{ item.category }}</span>
+      </div>
+      <h1>{{ item.title }}</h1>
+      <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }}</p>
+      <div class="detail-body">
+        {% if item.image %}
+        <div class="detail-photo"><img src="/static/uploads/{{ item.image }}" alt="{{ item.title }}"></div>
+        {% else %}
+        <div class="detail-photo detail-photo-placeholder">{{ type_label(item.type) }}</div>
+        {% endif %}
+        <dl class="detail-meta">
+          <div><dt>物品类别</dt><dd>{{ item.category }}</dd></div>
+          <div><dt>物品颜色</dt><dd>{{ item.color }}</dd></div>
+          <div><dt>{% if item.type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</dt><dd>{{ item.location }}</dd></div>
+          <div><dt>{% if item.type == 'lost' %}丢失时间{% else %}拾取时间{% endif %}</dt><dd>{{ fmt_dt(item.event_time) }}</dd></div>
+          <div class="full"><dt>详细描述</dt><dd>{{ item.description }}</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>智能匹配推荐</h2>
+        <span class="muted">按综合匹配度排序</span>
+      </div>
+      {% if matches %}
+      <div class="match-list">
+        {% for m in matches %}
+        <a class="match-card" href="/items/{{ m.other_id }}">
+          <div class="match-score {{ score_level(m.score) }}"><strong>{{ score_pct(m.score) }}</strong><span>匹配度</span></div>
+          <div class="match-info">
+            <div class="match-title">{{ m.other_title }} <span class="badge badge-{{ m.other_type }}">{{ type_label(m.other_type) }}</span></div>
+            <div class="muted">{{ m.other_category }} · {{ m.other_color }} · {{ m.other_location }} · {{ fmt_dt(m.other_time) }}</div>
+            <div class="reason-tags">
+              {% for reason in m.reason_list %}<span class="reason-tag">{{ reason }}</span>{% endfor %}
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><p>暂无达到阈值的匹配线索</p><span class="muted">当其他同学发布相关寻物/招领信息时，系统会自动计算并推荐</span></div>
+      {% endif %}
+    </div>
   </div>
-  <h1>{{ item.title }}</h1>
-  <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }}</p>
-  <div class="detail-body">
-    {% if item.image %}
-    <div class="detail-photo"><img src="/static/uploads/{{ item.image }}" alt="{{ item.title }}"></div>
-    {% else %}
-    <div class="detail-photo detail-photo-placeholder">{{ type_label(item.type) }}</div>
+
+  <aside>
+    {% if current_user and (current_user.id == item.user_id or current_user.role == 'admin') %}
+    <div class="side-card">
+      <h3>防冒领验证信息</h3>
+      <p class="muted">仅发布者与管理员可见</p>
+      <p>验证问题：{{ item.verify_question or '未设置' }}</p>
+      <p>验证答案：{{ item.verify_answer or '未设置' }}</p>
+    </div>
     {% endif %}
-    <dl class="detail-meta">
-      <div><dt>物品类别</dt><dd>{{ item.category }}</dd></div>
-      <div><dt>物品颜色</dt><dd>{{ item.color }}</dd></div>
-      <div><dt>{% if item.type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</dt><dd>{{ item.location }}</dd></div>
-      <div><dt>{% if item.type == 'lost' %}丢失时间{% else %}拾取时间{% endif %}</dt><dd>{{ fmt_dt(item.event_time) }}</dd></div>
-      <div class="full"><dt>详细描述</dt><dd>{{ item.description }}</dd></div>
-    </dl>
-  </div>
+    <div class="side-card">
+      <h3>温馨提示</h3>
+      <p class="muted">请通过站内验证问题确认物品归属，切勿向陌生人提前转账。</p>
+    </div>
+  </aside>
 </div>
-{% if current_user and (current_user.id == item.user_id or current_user.role == 'admin') %}
-<div class="card">
-  <h2 style="font-size:16px;">防冒领验证信息（仅发布者与管理员可见）</h2>
-  <p class="muted">验证问题：{{ item.verify_question or '未设置' }}</p>
-  <p class="muted">验证答案：{{ item.verify_answer or '未设置' }}</p>
-</div>
-{% endif %}
-<a class="btn btn-outline" href="/items">返回信息大厅</a>
 {% endblock %}
