@@ -54,6 +54,38 @@
   </div>
 
   <aside>
+    {% if item.type == 'found' %}
+    <div class="side-card">
+      <h3>申请认领</h3>
+      {% if can_claim and not my_claim %}
+      <form method="post" action="/items/{{ item.id }}/claims">
+        <div class="field">
+          <label for="verify_input">验证问题：{{ item.verify_question }}</label>
+          <input type="text" id="verify_input" name="verify_input" placeholder="请回答验证问题" required>
+          <span class="hint">回答需与物主预设答案一致，由物主审核确认</span>
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label for="message">补充说明（选填）</label>
+          <textarea id="message" name="message" placeholder="可补充丢失经过、物品细节等"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block">提交认领申请</button>
+        </div>
+      </form>
+      {% elif my_claim %}
+      <div class="flash flash-info" style="margin-bottom:0;">
+        <span>您已于 {{ fmt_dt(my_claim.created_at) }} 提交认领申请，当前状态：{{ claim_status_label(my_claim.status) }}</span>
+      </div>
+      {% elif current_user and current_user.id == item.user_id %}
+      <p class="muted">这是您发布的招领信息，其他同学提交认领申请后可在此查看审核。</p>
+      {% elif not current_user %}
+      <p class="muted">请先 <a href="/auth/login?next=/items/{{ item.id }}">登录</a> 后申请认领。</p>
+      {% else %}
+      <p class="muted">该物品当前状态为「{{ item_status_label(item) }}」，暂不支持提交认领申请。</p>
+      {% endif %}
+    </div>
+    {% endif %}
+
     {% if current_user and (current_user.id == item.user_id or current_user.role == 'admin') %}
     <div class="side-card">
       <h3>防冒领验证信息</h3>
@@ -62,6 +94,25 @@
       <p>验证答案：{{ item.verify_answer or '未设置' }}</p>
     </div>
     {% endif %}
+
+    {% if item_claims %}
+    <div class="side-card">
+      <h3>认领申请（{{ item_claims|length }}）</h3>
+      {% for c in item_claims %}
+      <div class="claim-item {{ c.status }}" style="padding:10px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:10px;">
+        <div class="flex between">
+          <strong>{{ c.real_name or c.username }}</strong>
+          <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>
+        </div>
+        <div class="muted">回答：{{ c.verify_input }}</div>
+        {% if c.message %}<div class="muted">补充：{{ c.message }}</div>{% endif %}
+        {% if c.review_note %}<div class="muted">审核备注：{{ c.review_note }}</div>{% endif %}
+      </div>
+      {% endfor %}
+      <a href="/claims/received">前往“收到的认领申请”进行审核</a>
+    </div>
+    {% endif %}
+
     <div class="side-card">
       <h3>温馨提示</h3>
       <p class="muted">请通过站内验证问题确认物品归属，切勿向陌生人提前转账。</p>

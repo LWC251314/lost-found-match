@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的认领</h1>
+    <p>查看您提交的认领申请及审核进度</p>
+  </div>
+</div>
+
+{% if claims %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>申请编号</th>
+        <th>招领物品</th>
+        <th>我的回答</th>
+        <th>补充说明</th>
+        <th>提交时间</th>
+        <th>审核状态</th>
+        <th>操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in claims %}
+      <tr>
+        <td>#{{ c.id }}</td>
+        <td><a href="/items/{{ c.item_id }}">{{ c.item_title }}</a><div class="muted">{{ c.item_category }} · {{ c.item_location }}</div></td>
+        <td>{{ c.verify_input }}</td>
+        <td>{{ c.message or '—' }}</td>
+        <td>{{ fmt_dt(c.created_at) }}</td>
+        <td>
+          <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>
+          {% if c.review_note %}<div class="muted">{{ c.review_note }}</div>{% endif %}
+        </td>
+        <td><a class="btn btn-outline btn-sm" href="/items/{{ c.item_id }}">查看物品</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <p>您还没有提交过认领申请</p>
+  <span class="muted">在招领信息详情页回答验证问题即可提交认领申请</span>
+  <div class="mt-16"><a class="btn btn-primary" href="/items?type=found">浏览招领信息</a></div>
+</div>
+{% endif %}
+{% endblock %}

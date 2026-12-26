@@ -108,3 +108,16 @@ def validate_item(form, item_type):
         "verify_answer": verify_answer,
     }
     return data, errors
+
+
+def validate_claim(form):
+    verify_input = form.get("verify_input", "").strip()
+    message = form.get("message", "").strip()
+    errors = {}
+    if not verify_input:
+        errors["verify_input"] = "请填写验证问题的答案"
+    elif len(verify_input) > 100:
+        errors["verify_input"] = "验证答案不能超过 100 个字符"
+    if len(message) > 200:
+        errors["message"] = "补充说明不能超过 200 个字符"
+    return {"verify_input": verify_input, "message": message}, errors

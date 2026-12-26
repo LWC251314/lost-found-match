@@ -1,4 +1,4 @@
-"""失物/招领信息视图（v3）：发布后自动触发智能匹配并在详情页展示推荐线索。"""
+"""失物/招领信息视图（v4）：详情页汇聚匹配线索、认领状态与认领申请入口。"""
 import os
 import uuid
 from datetime import datetime
@@ -140,7 +140,27 @@ def item_detail(id):
     if item is None:
         abort(404)
     matches = match_service.get_matches_for_item(id, 6)
+    can_claim = False
+    my_claim = None
+    item_claims = []
+    if g.user:
+        is_other = g.user["id"] != item["user_id"]
+        if is_other and item["type"] == "found" and item["status"] in ("open", "claiming"):
+            can_claim = True
+        my_claim = db.query_one(
+            "SELECT * FROM claims WHERE item_id=? AND applicant_id=? AND status IN ('pending','approved')",
+            (id, g.user["id"]),
+        )
+        if g.user["role"] == "admin" or g.user["id"] == item["user_id"]:
+            item_claims = db.query(
+                """SELECT c.*, u.username, u.real_name, u.student_id, u.phone
+                   FROM claims c JOIN users u ON u.id = c.applicant_id
+                   WHERE c.item_id=?
+                   ORDER BY CASE c.status WHEN 'pending' THEN 0 ELSE 1 END, c.id DESC""",
+                (id,),
+            )
     return render_template(
         "items/detail.html", page_title=item["title"],
-        item=item, matches=matches,
+        item=item, matches=matches, can_claim=can_claim,
+        my_claim=my_claim, item_claims=item_claims,
     )
