@@ -3,8 +3,13 @@
 <div class="page-head">
   <div>
     <h1>我的认领</h1>
-    <p>查看您提交的认领申请及审核进度</p>
+    <p>查看您提交的认领申请及审核进度，或审核其他同学对您招领信息的认领申请</p>
   </div>
+</div>
+
+<div class="tabs">
+  <a class="tab {% if active_tab == 'my' %}active{% endif %}" href="/claims/my">我提交的申请</a>
+  <a class="tab {% if active_tab == 'received' %}active{% endif %}" href="/claims/received">收到的申请{% if pending_received_count > 0 %}（待审核 {{ pending_received_count }}）{% endif %}</a>
 </div>
 
 {% if claims %}
@@ -32,8 +37,14 @@
         <td>
           <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>
           {% if c.review_note %}<div class="muted">{{ c.review_note }}</div>{% endif %}
+          {% if c.reviewed_at %}<div class="muted">{{ fmt_dt(c.reviewed_at) }}</div>{% endif %}
         </td>
-        <td><a class="btn btn-outline btn-sm" href="/items/{{ c.item_id }}">查看物品</a></td>
+        <td>
+          <a class="btn btn-outline btn-sm" href="/items/{{ c.item_id }}">查看物品</a>
+          {% if c.status == 'approved' and c.owner_phone %}
+          <div class="muted">物主：{{ c.owner_name or c.owner_username }} {{ c.owner_phone }}</div>
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     </tbody>

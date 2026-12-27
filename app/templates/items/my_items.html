@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的发布</h1>
+    <p>管理您发布的寻物启事与招领信息，查看匹配线索与认领申请</p>
+  </div>
+  <div class="flex wrap">
+    <a class="btn btn-outline" href="/items/new?type=lost">发布寻物启事</a>
+    <a class="btn btn-primary" href="/items/new?type=found">发布招领信息</a>
+  </div>
+</div>
+
+{% if items %}
+<div class="item-grid">
+  {% for item in items %}
+  <div class="item-card">
+    <div class="item-cover {{ item.type }}">
+      {% if item.image %}
+      <img src="/static/uploads/{{ item.image }}" alt="{{ item.title }}">
+      {% else %}
+      {{ type_label(item.type) }}
+      {% endif %}
+      <span class="cover-badge badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
+    </div>
+    <div class="item-body">
+      <div class="item-title-row">
+        <a class="item-title" href="/items/{{ item.id }}">{{ item.title }}</a>
+        <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
+      </div>
+      <div class="item-meta"><span>{{ item.category }}</span><span>{{ item.location }}</span></div>
+      <div class="item-meta">
+        <span>匹配线索 {{ item.match_count }} 条</span>
+        {% if item.pending_claims > 0 %}<span class="text-warning">待审核认领 {{ item.pending_claims }} 条</span>{% endif %}
+      </div>
+      <div class="item-desc">{{ truncate(item.description, 40) }}</div>
+      <div class="item-foot">
+        <span>{{ fmt_dt(item.created_at) }}</span>
+        <span class="flex">
+          <a class="btn btn-outline btn-sm" href="/items/{{ item.id }}">查看</a>
+          {% if item.status == 'closed' %}
+          <form method="post" action="/items/{{ item.id }}/reopen" data-confirm="确定要重新开启这条信息吗？">
+            <button type="submit" class="btn btn-outline btn-sm">重新开启</button>
+          </form>
+          {% else %}
+          <form method="post" action="/items/{{ item.id }}/close" data-confirm="确定要标记为已完结吗？">
+            <button type="submit" class="btn btn-outline btn-sm">标记完结</button>
+          </form>
+          {% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <p>您还没有发布过信息</p>
+  <span class="muted">发布寻物启事或招领信息后，系统会自动进行智能匹配</span>
+  <div class="mt-16"><a class="btn btn-primary" href="/items/new?type=lost">立即发布</a></div>
+</div>
+{% endif %}
+{% endblock %}

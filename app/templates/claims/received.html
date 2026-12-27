@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的认领</h1>
+    <p>审核其他同学对您招领信息提交的认领申请，守护每一件失物的归属</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <a class="tab {% if active_tab == 'my' %}active{% endif %}" href="/claims/my">我提交的申请</a>
+  <a class="tab {% if active_tab == 'received' %}active{% endif %}" href="/claims/received">收到的申请{% if pending_received_count > 0 %}（待审核 {{ pending_received_count }}）{% endif %}</a>
+</div>
+
+{% if claims %}
+{% for c in claims %}
+<div class="claim-item {{ c.status }}">
+  <div class="flex between wrap">
+    <div class="flex wrap">
+      <strong><a href="/items/{{ c.item_id }}">{{ c.item_title }}</a></strong>
+      <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>
+      <span class="tag tag-plain">物品：{{ item_status_label({'status': c.item_status, 'type': 'found'}) }}</span>
+    </div>
+    <span class="muted">申请编号 #{{ c.id }} · {{ fmt_dt(c.created_at) }}</span>
+  </div>
+  <div class="grid-2 mt-16">
+    <div>
+      <div class="muted">申请人信息</div>
+      <div>
+        {{ c.real_name or c.username }}（{{ c.username }}）
+        {% if c.student_id %} · 学号 {{ c.student_id }}{% endif %}
+        {% if c.phone %} · 电话 {{ c.phone }}{% endif %}
+      </div>
+      <div class="answer-compare">
+        <div class="label">验证问题</div>
+        <div>{{ c.verify_question }}</div>
+        <div class="label" style="margin-top:6px;">预设答案</div>
+        <div>{{ c.verify_answer }}</div>
+        <div class="label" style="margin-top:6px;">申请人回答</div>
+        <div><strong>{{ c.verify_input }}</strong></div>
+        {% if c.message %}
+        <div class="label" style="margin-top:6px;">补充说明</div>
+        <div>{{ c.message }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div>
+      {% if c.status == 'pending' %}
+      <form method="post" action="/claims/{{ c.id }}/review">
+        <div class="field">
+          <label for="note-{{ c.id }}">审核备注（选填）</label>
+          <input type="text" id="note-{{ c.id }}" name="note" placeholder="例如：回答正确，请到图书馆前台领取">
+        </div>
+        <div class="form-actions">
+          <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm" data-confirm="通过后物品将标记为已认领，确定通过吗？">通过认领</button>
+          <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm" data-confirm="确定驳回该认领申请吗？">驳回申请</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="kv"><span>处理时间</span><span>{{ fmt_dt(c.reviewed_at) }}</span></div>
+      <div class="kv"><span>审核备注</span><span>{{ c.review_note or '无' }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">
+  <p>暂时没有收到认领申请</p>
+  <span class="muted">当有同学对您发布的招领信息提交认领申请时，会在这里显示</span>
+  <div class="mt-16"><a class="btn btn-outline" href="/my/items">查看我的发布</a></div>
+</div>
+{% endif %}
+{% endblock %}

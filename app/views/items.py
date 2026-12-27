@@ -1,4 +1,4 @@
-"""失物/招领信息视图（v4）：详情页汇聚匹配线索、认领状态与认领申请入口。"""
+"""失物/招领信息视图（v5）：新增“我的发布”管理及完结/重新开启状态流转。"""
 import os
 import uuid
 from datetime import datetime
@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, flash, g, redirect, render_temp
 from app import constants
 from app.db import get_db, now_str
 from app.security import login_required
-from app.services import match_service
+from app.services import claim_service, match_service
 from app.validators import validate_item
 
 PER_PAGE = 8
@@ -164,3 +164,37 @@ def item_detail(id):
         item=item, matches=matches, can_claim=can_claim,
         my_claim=my_claim, item_claims=item_claims,
     )
+
+
+@bp.get("/my/items")
+@login_required
+def my_items():
+    db = get_db()
+    items = db.query(
+        """SELECT i.*,
+                  (SELECT COUNT(*) FROM claims c WHERE c.item_id=i.id AND c.status='pending') AS pending_claims,
+                  (SELECT COUNT(*) FROM matches m WHERE m.lost_item_id=i.id OR m.found_item_id=i.id) AS match_count
+           FROM items i WHERE i.user_id=? ORDER BY i.id DESC""",
+        (g.user["id"],),
+    )
+    return render_template("items/my_items.html", page_title="我的发布", items=items)
+
+
+@bp.post("/items/<int:id>/close")
+@login_required
+def item_close(id):
+    item = get_db().query_one("SELECT * FROM items WHERE id=?", (id,))
+    ok, message = claim_service.close_item(g.user, item)
+    flash(message, "success" if ok else "error")
+    return redirect("/my/items")
+
+
+@bp.post("/items/<int:id>/reopen")
+@login_required
+def item_reopen(id):
+    item = get_db().query_one("SELECT * FROM items WHERE id=?", (id,))
+    ok, message = claim_service.reopen_item(g.user, item)
+    if ok:
+        match_service.run_matching_for_item(id)
+    flash(message, "success" if ok else "error")
+    return redirect("/my/items")

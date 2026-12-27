@@ -4,23 +4,40 @@
 <div class="detail-layout">
   <div>
     <div class="card">
-      <div class="detail-tags">
-        <span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
-        <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
-        <span class="tag tag-plain">{{ item.category }}</span>
+      <div class="detail-head">
+        <div>
+          <div class="detail-tags">
+            <span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
+            <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
+            <span class="tag tag-plain">{{ item.category }}</span>
+          </div>
+          <h1>{{ item.title }}</h1>
+          <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }}</p>
+        </div>
+        {% if current_user and (current_user.id == item.user_id or current_user.role == 'admin') %}
+        <div class="detail-actions">
+          {% if item.status == 'closed' %}
+          <form method="post" action="/items/{{ item.id }}/reopen" data-confirm="确定要重新开启这条信息吗？">
+            <button type="submit" class="btn btn-outline btn-sm">重新开启</button>
+          </form>
+          {% else %}
+          <form method="post" action="/items/{{ item.id }}/close" data-confirm="确定要标记为已{% if item.type == 'lost' %}找回{% else %}认领{% endif %}并完结吗？">
+            <button type="submit" class="btn btn-outline btn-sm">标记为已完结</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
       </div>
-      <h1>{{ item.title }}</h1>
-      <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }}</p>
       <div class="detail-body">
         {% if item.image %}
         <div class="detail-photo"><img src="/static/uploads/{{ item.image }}" alt="{{ item.title }}"></div>
         {% else %}
-        <div class="detail-photo detail-photo-placeholder">{{ type_label(item.type) }}</div>
+        <div class="detail-photo detail-photo-placeholder">{{ type_label(item.type) }}<span>暂无图片</span></div>
         {% endif %}
         <dl class="detail-meta">
           <div><dt>物品类别</dt><dd>{{ item.category }}</dd></div>
           <div><dt>物品颜色</dt><dd>{{ item.color }}</dd></div>
-          <div><dt>{% if item.type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</dt><dd>{{ item.location }}</dd></div>
+          <div><dt>{% if item.type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</dt><dd>{{ item.location }}{% if location_area(item.location) %}（{{ location_area(item.location) }}）{% endif %}</dd></div>
           <div><dt>{% if item.type == 'lost' %}丢失时间{% else %}拾取时间{% endif %}</dt><dd>{{ fmt_dt(item.event_time) }}</dd></div>
           <div class="full"><dt>详细描述</dt><dd>{{ item.description }}</dd></div>
         </dl>
@@ -30,7 +47,7 @@
     <div class="card">
       <div class="card-head">
         <h2>智能匹配推荐</h2>
-        <span class="muted">按综合匹配度排序</span>
+        <span class="muted">按综合匹配度排序，满分 100%</span>
       </div>
       {% if matches %}
       <div class="match-list">
@@ -43,6 +60,7 @@
             <div class="reason-tags">
               {% for reason in m.reason_list %}<span class="reason-tag">{{ reason }}</span>{% endfor %}
             </div>
+            <div class="score-bar"><div class="score-fill {{ score_level(m.score) }}" style="width: {{ score_pct(m.score) }}"></div></div>
           </div>
         </a>
         {% endfor %}
@@ -77,7 +95,7 @@
         <span>您已于 {{ fmt_dt(my_claim.created_at) }} 提交认领申请，当前状态：{{ claim_status_label(my_claim.status) }}</span>
       </div>
       {% elif current_user and current_user.id == item.user_id %}
-      <p class="muted">这是您发布的招领信息，其他同学提交认领申请后可在此查看审核。</p>
+      <p class="muted">这是您发布的招领信息。{% if item_claims %}共收到 {{ item_claims|length }} 条认领申请，{% endif %}可前往 <a href="/claims/received">收到的认领申请</a> 查看并审核。</p>
       {% elif not current_user %}
       <p class="muted">请先 <a href="/auth/login?next=/items/{{ item.id }}">登录</a> 后申请认领。</p>
       {% else %}
@@ -90,8 +108,10 @@
     <div class="side-card">
       <h3>防冒领验证信息</h3>
       <p class="muted">仅发布者与管理员可见</p>
-      <p>验证问题：{{ item.verify_question or '未设置' }}</p>
-      <p>验证答案：{{ item.verify_answer or '未设置' }}</p>
+      <div class="verify-box">
+        <div class="q">问题：{{ item.verify_question or '未设置' }}</div>
+        <div class="a">答案：{{ item.verify_answer or '未设置' }}</div>
+      </div>
     </div>
     {% endif %}
 
@@ -99,23 +119,23 @@
     <div class="side-card">
       <h3>认领申请（{{ item_claims|length }}）</h3>
       {% for c in item_claims %}
-      <div class="claim-item {{ c.status }}" style="padding:10px;margin-bottom:8px;border:1px solid #e2e8f0;border-radius:10px;">
+      <div class="claim-item {{ c.status }}" style="padding:10px;margin-bottom:8px;">
         <div class="flex between">
           <strong>{{ c.real_name or c.username }}</strong>
           <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>
         </div>
-        <div class="muted">回答：{{ c.verify_input }}</div>
+        <div class="muted">申请人回答：{{ c.verify_input }}</div>
         {% if c.message %}<div class="muted">补充：{{ c.message }}</div>{% endif %}
         {% if c.review_note %}<div class="muted">审核备注：{{ c.review_note }}</div>{% endif %}
       </div>
       {% endfor %}
-      <a href="/claims/received">前往“收到的认领申请”进行审核</a>
+      <a class="btn btn-outline btn-sm btn-block" href="/claims/received">前往审核认领申请</a>
     </div>
     {% endif %}
 
     <div class="side-card">
       <h3>温馨提示</h3>
-      <p class="muted">请通过站内验证问题确认物品归属，切勿向陌生人提前转账。</p>
+      <p class="muted">请通过站内验证问题确认物品归属，线下交接时注意保护个人信息，切勿向陌生人提前转账。</p>
     </div>
   </aside>
 </div>

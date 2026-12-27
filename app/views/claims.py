@@ -1,4 +1,4 @@
-"""认领视图（v1）：提交认领申请与查看我的申请。"""
+"""认领视图（v2）：新增“收到的认领申请”与审核通过/驳回操作。"""
 from flask import Blueprint, flash, g, redirect, render_template, request
 from app.db import get_db
 from app.security import login_required
@@ -40,3 +40,35 @@ def my_claims():
         "claims/my_claims.html", page_title="我的认领",
         claims=rows, active_tab="my",
     )
+
+
+@bp.get("/claims/received")
+@login_required
+def received_claims():
+    rows = get_db().query(
+        """SELECT c.*, i.title AS item_title, i.verify_question AS verify_question,
+                  i.verify_answer AS verify_answer, i.status AS item_status,
+                  u.username, u.real_name, u.student_id, u.phone
+           FROM claims c
+           JOIN items i ON i.id = c.item_id
+           JOIN users u ON u.id = c.applicant_id
+           WHERE i.user_id=?
+           ORDER BY CASE c.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, c.id DESC""",
+        (g.user["id"],),
+    )
+    return render_template(
+        "claims/received.html", page_title="收到的认领申请",
+        claims=rows, active_tab="received",
+    )
+
+
+@bp.post("/claims/<int:id>/review")
+@login_required
+def claim_review(id):
+    action = request.form.get("action", "")
+    note = request.form.get("note", "").strip()
+    ok, message = claim_service.review_claim(g.user, id, action, note)
+    flash(message, "success" if ok else "error")
+    if g.user["role"] == "admin" and request.form.get("from", "") == "admin":
+        return redirect("/admin/claims")
+    return redirect("/claims/received")
