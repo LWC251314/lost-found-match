@@ -13,26 +13,27 @@
     <div class="hero-stat"><strong>{{ stats.total_lost }}</strong><span>寻物启事</span></div>
     <div class="hero-stat"><strong>{{ stats.total_found }}</strong><span>招领信息</span></div>
     <div class="hero-stat"><strong>{{ stats.total_matches }}</strong><span>匹配线索</span></div>
-    <div class="hero-stat"><strong>{{ stats.total_items }}</strong><span>信息总数</span></div>
+    <div class="hero-stat"><strong>{{ stats.return_rate }}%</strong><span>招领归还率</span></div>
   </div>
 </section>
 
 {% if top_matches %}
-<h2 class="section-title">最新高匹配线索</h2>
-<div class="match-highlight-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:8px;">
+<div class="section-head"><h2>最新高匹配线索</h2><a href="/matches">查看我的匹配</a></div>
+<div class="match-highlight-grid">
   {% for m in top_matches %}
-  <div class="mini-item">
-    <div class="flex between">
-      <strong>{{ m.lost_title }} <span class="muted">匹配</span> {{ m.found_title }}</strong>
-      <span class="match-score {{ score_level(m.score) }}"><strong>{{ score_pct(m.score) }}</strong><span>匹配度</span></span>
+  <div class="match-card">
+    <div class="match-score {{ score_level(m.score) }}"><strong>{{ score_pct(m.score) }}</strong><span>匹配度</span></div>
+    <div class="match-info">
+      <div class="match-title">{{ m.lost_title }} <span class="muted">与</span> {{ m.found_title }}</div>
+      <div class="muted">{{ m.lost_location }} / {{ m.found_location }}</div>
+      <div class="score-bar"><div class="score-fill {{ score_level(m.score) }}" style="width: {{ score_pct(m.score) }}"></div></div>
     </div>
-    <span class="muted">{{ m.lost_location }} · {{ m.found_location }}</span>
   </div>
   {% endfor %}
 </div>
 {% endif %}
 
-<div class="grid-2">
+<div class="grid-2 mt-24">
   <div class="card">
     <div class="card-head"><h2>最新寻物启事</h2><a href="/items?type=lost">查看全部</a></div>
     {% if recent_lost %}
@@ -40,7 +41,7 @@
       {% for item in recent_lost %}
       <a class="mini-item" href="/items/{{ item.id }}">
         <strong>{{ item.title }} <span class="badge badge-lost">寻物</span></strong>
-        <span class="muted">{{ item.category }} · {{ item.location }} · {{ fmt_dt(item.event_time) }}</span>
+        <span class="mini-meta">{{ item.category }} · {{ item.location }} · {{ fmt_dt(item.event_time) }}</span>
       </a>
       {% endfor %}
     </div>
@@ -55,7 +56,7 @@
       {% for item in recent_found %}
       <a class="mini-item" href="/items/{{ item.id }}">
         <strong>{{ item.title }} <span class="badge badge-found">招领</span></strong>
-        <span class="muted">{{ item.category }} · {{ item.location }} · {{ fmt_dt(item.event_time) }}</span>
+        <span class="mini-meta">{{ item.category }} · {{ item.location }} · {{ fmt_dt(item.event_time) }}</span>
       </a>
       {% endfor %}
     </div>

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>认领审核</h1>
+    <p>统一查看并处理全平台认领申请，管理员可代为审核，共 {{ claims|length }} 条</p>
+  </div>
+</div>
+
+<div class="admin-nav">
+  <a href="/admin">数据看板</a>
+  <a href="/admin/items">物品管理</a>
+  <a class="active" href="/admin/claims">认领审核</a>
+  <a href="/admin/users">用户管理</a>
+</div>
+
+<div class="chip-row">
+  <a class="chip {% if not status %}active{% endif %}" href="/admin/claims">全部</a>
+  <a class="chip {% if status == 'pending' %}active{% endif %}" href="/admin/claims?status=pending">待审核</a>
+  <a class="chip {% if status == 'approved' %}active{% endif %}" href="/admin/claims?status=approved">已通过</a>
+  <a class="chip {% if status == 'rejected' %}active{% endif %}" href="/admin/claims?status=rejected">已驳回</a>
+</div>
+
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th>编号</th><th>招领物品</th><th>申请人</th><th>预设答案</th><th>申请人回答</th><th>补充说明</th><th>状态</th><th>提交时间</th><th>审核操作</th></tr>
+    </thead>
+    <tbody>
+      {% for c in claims %}
+      <tr>
+        <td>#{{ c.id }}</td>
+        <td><a href="/items/{{ c.item_id }}">{{ truncate(c.item_title, 16) }}</a></td>
+        <td>{{ c.real_name or c.username }}<div class="muted">{{ c.username }}</div></td>
+        <td>{{ c.verify_answer }}</td>
+        <td><strong>{{ c.verify_input }}</strong></td>
+        <td>{{ truncate(c.message, 14) if c.message else '—' }}</td>
+        <td>
+          <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>
+          {% if c.review_note %}<div class="muted">{{ c.review_note }}</div>{% endif %}
+        </td>
+        <td>{{ fmt_dt(c.created_at) }}</td>
+        <td>
+          {% if c.status == 'pending' %}
+          <form method="post" action="/claims/{{ c.id }}/review" class="flex wrap" style="gap:6px;">
+            <input type="hidden" name="from" value="admin">
+            <input type="text" name="note" placeholder="审核备注" style="width:120px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+            <button type="submit" name="action" value="approve" class="btn btn-primary btn-sm">通过</button>
+            <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">驳回</button>
+          </form>
+          {% else %}
+          <span class="muted">{{ fmt_dt(c.reviewed_at) }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9" class="muted">暂无认领申请</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

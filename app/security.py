@@ -5,7 +5,7 @@ import hmac
 import secrets
 from urllib.parse import quote
 
-from flask import g, redirect, request
+from flask import flash, g, redirect, request
 
 HASH_ITERATIONS = 60000
 
@@ -42,6 +42,21 @@ def login_required(view):
             if request.method == "GET":
                 return redirect("/auth/login?next=" + quote(request.path, safe="/"))
             return redirect("/auth/login")
+        return view(*args, **kwargs)
+
+    return wrapper
+
+
+def admin_required(view):
+    """要求管理员角色：未登录跳转登录页，已登录但非管理员跳回首页。"""
+
+    @functools.wraps(view)
+    def wrapper(*args, **kwargs):
+        if g.get("user") is None:
+            return redirect("/auth/login")
+        if g.user["role"] != "admin":
+            flash("无权限访问管理后台", "error")
+            return redirect("/")
         return view(*args, **kwargs)
 
     return wrapper

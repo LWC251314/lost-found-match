@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>管理后台</h1>
+    <p>平台运行数据总览：物品发布、智能匹配与认领审核情况</p>
+  </div>
+</div>
+
+<div class="admin-nav">
+  <a class="active" href="/admin">数据看板</a>
+  <a href="/admin/items">物品管理</a>
+  <a href="/admin/claims">认领审核</a>
+  <a href="/admin/users">用户管理</a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card blue">
+    <div class="stat-label">信息总数</div>
+    <div class="stat-value">{{ stats.total_items }}</div>
+    <div class="stat-sub">寻物 {{ stats.total_lost }} · 招领 {{ stats.total_found }} · 今日新增 {{ stats.today_new }}</div>
+  </div>
+  <div class="stat-card green">
+    <div class="stat-label">智能匹配线索</div>
+    <div class="stat-value">{{ stats.total_matches }}</div>
+    <div class="stat-sub">平均匹配度 {{ score_pct(stats.avg_match_score) }}</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">认领申请</div>
+    <div class="stat-value">{{ stats.total_claims }}</div>
+    <div class="stat-sub">待审核 {{ stats.pending_claims }} · 通过率 {{ stats.claim_approve_rate }}%</div>
+  </div>
+  <div class="stat-card purple">
+    <div class="stat-label">招领归还率</div>
+    <div class="stat-value">{{ stats.return_rate }}%</div>
+    <div class="stat-sub">已认领 {{ stats.closed_found }} 件 · 进行中 {{ stats.open_items }} 件 · 审核中 {{ stats.claiming_items }} 件</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>物品类别分布</h2><span class="muted">按信息数量统计</span></div>
+    {% if categories %}
+    {% for row in categories %}
+    <div class="bar-row">
+      <span class="bar-name">{{ row.category }}</span>
+      <div class="bar-track"><div class="bar-fill" style="width: {{ row.bar_width }}%"></div></div>
+      <span class="bar-num">{{ row.total }} 条（寻 {{ row.lost }} / 招 {{ row.found }}）</span>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state"><p>暂无数据</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>近 7 天发布趋势</h2><span class="muted">每日新增寻物 / 招领信息</span></div>
+    <div class="trend">
+      {% for row in trend %}
+      <div class="trend-col" title="{{ row.date }}：寻物 {{ row.lost }} 条，招领 {{ row.found }} 条">
+        <div class="trend-bars">
+          <div class="trend-bar lost" style="height: {{ row.lost_height }}%"></div>
+          <div class="trend-bar found" style="height: {{ row.found_height }}%"></div>
+        </div>
+        <span class="trend-label">{{ row.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="trend-legend">
+      <span><span class="legend-dot lost"></span>寻物启事</span>
+      <span><span class="legend-dot found"></span>招领信息</span>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>最新发布</h2><a href="/admin/items">全部物品</a></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>物品</th><th>类型</th><th>发布人</th><th>状态</th></tr></thead>
+        <tbody>
+          {% for item in recent_items %}
+          <tr>
+            <td><a href="/items/{{ item.id }}">{{ truncate(item.title, 18) }}</a></td>
+            <td><span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span></td>
+            <td>{{ item.real_name or item.username }}</td>
+            <td><span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="muted">暂无数据</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>待审核认领申请</h2><a href="/admin/claims?status=pending">全部待审核</a></div>
+    {% if pending_claims %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>物品</th><th>申请人</th><th>回答</th><th>时间</th></tr></thead>
+        <tbody>
+          {% for c in pending_claims %}
+          <tr>
+            <td><a href="/items/{{ c.item_id }}">{{ truncate(c.item_title, 16) }}</a></td>
+            <td>{{ c.real_name or c.username }}</td>
+            <td>{{ truncate(c.verify_input, 12) }}</td>
+            <td>{{ fmt_dt(c.created_at) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-16"><a class="btn btn-primary btn-sm" href="/admin/claims?status=pending">前往审核</a></div>
+    {% else %}
+    <div class="empty-state"><p>暂无待审核申请</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
