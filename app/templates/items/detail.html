@@ -3,16 +3,17 @@
 <div class="breadcrumb"><a href="/">首页</a> / <a href="/items">信息大厅</a> / <span>{{ item.title }}</span></div>
 <div class="detail-layout">
   <div>
-    <div class="card">
+    <div class="card detail-card">
       <div class="detail-head">
         <div>
           <div class="detail-tags">
             <span class="badge badge-{{ item.type }}">{{ type_label(item.type) }}</span>
             <span class="tag {{ item_status_class(item) }}">{{ item_status_label(item) }}</span>
             <span class="tag tag-plain">{{ item.category }}</span>
+            {% if matches %}<span class="tag tag-plain">匹配线索 {{ matches|length }} 条</span>{% endif %}
           </div>
           <h1>{{ item.title }}</h1>
-          <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }}</p>
+          <p class="muted">发布人：{{ item.real_name or item.username }} · 发布时间：{{ fmt_dt(item.created_at) }} · 最近更新：{{ fmt_dt(item.updated_at) }}</p>
         </div>
         {% if current_user and (current_user.id == item.user_id or current_user.role == 'admin') %}
         <div class="detail-actions">
@@ -32,12 +33,12 @@
         {% if item.image %}
         <div class="detail-photo"><img src="/static/uploads/{{ item.image }}" alt="{{ item.title }}"></div>
         {% else %}
-        <div class="detail-photo detail-photo-placeholder">{{ type_label(item.type) }}<span>暂无图片</span></div>
+        <div class="detail-photo detail-photo-placeholder">{{ type_label(item.type) }}<span>发布者暂未上传图片</span></div>
         {% endif %}
         <dl class="detail-meta">
           <div><dt>物品类别</dt><dd>{{ item.category }}</dd></div>
           <div><dt>物品颜色</dt><dd>{{ item.color }}</dd></div>
-          <div><dt>{% if item.type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</dt><dd>{{ item.location }}{% if location_area(item.location) %}（{{ location_area(item.location) }}）{% endif %}</dd></div>
+          <div><dt>{% if item.type == 'lost' %}丢失地点{% else %}拾取地点{% endif %}</dt><dd>{{ item.location }}{% if location_area(item.location) %}<span class="muted">（{{ location_area(item.location) }}）</span>{% endif %}</dd></div>
           <div><dt>{% if item.type == 'lost' %}丢失时间{% else %}拾取时间{% endif %}</dt><dd>{{ fmt_dt(item.event_time) }}</dd></div>
           <div class="full"><dt>详细描述</dt><dd>{{ item.description }}</dd></div>
         </dl>
@@ -47,26 +48,38 @@
     <div class="card">
       <div class="card-head">
         <h2>智能匹配推荐</h2>
-        <span class="muted">按综合匹配度排序，满分 100%</span>
+        <span class="muted">多特征加权评分 · 按综合匹配度降序排列</span>
       </div>
       {% if matches %}
       <div class="match-list">
         {% for m in matches %}
-        <a class="match-card" href="/items/{{ m.other_id }}">
+        <div class="match-card">
           <div class="match-score {{ score_level(m.score) }}"><strong>{{ score_pct(m.score) }}</strong><span>匹配度</span></div>
           <div class="match-info">
-            <div class="match-title">{{ m.other_title }} <span class="badge badge-{{ m.other_type }}">{{ type_label(m.other_type) }}</span></div>
+            <div class="match-title">
+              <a href="/items/{{ m.other_id }}">{{ m.other_title }}</a>
+              <span class="badge badge-{{ m.other_type }}">{{ type_label(m.other_type) }}</span>
+              <span class="tag {{ item_status_class({'status': m.other_status, 'type': m.other_type}) }}">{{ item_status_label({'status': m.other_status, 'type': m.other_type}) }}</span>
+            </div>
             <div class="muted">{{ m.other_category }} · {{ m.other_color }} · {{ m.other_location }} · {{ fmt_dt(m.other_time) }}</div>
+            <div class="score-bar"><div class="score-fill {{ score_level(m.score) }}" style="width: {{ score_pct(m.score) }}"></div></div>
+            <div class="breakdown">
+              <div class="breakdown-item"><span class="k">文本</span><span class="v">{{ score_pct(m.text_score) }}</span></div>
+              <div class="breakdown-item"><span class="k">类别</span><span class="v">{{ score_pct(m.category_score) }}</span></div>
+              <div class="breakdown-item"><span class="k">颜色</span><span class="v">{{ score_pct(m.color_score) }}</span></div>
+              <div class="breakdown-item"><span class="k">地点</span><span class="v">{{ score_pct(m.location_score) }}</span></div>
+              <div class="breakdown-item"><span class="k">时间</span><span class="v">{{ score_pct(m.time_score) }}</span></div>
+            </div>
             <div class="reason-tags">
               {% for reason in m.reason_list %}<span class="reason-tag">{{ reason }}</span>{% endfor %}
             </div>
-            <div class="score-bar"><div class="score-fill {{ score_level(m.score) }}" style="width: {{ score_pct(m.score) }}"></div></div>
+            <div class="mt-16"><a class="btn btn-outline btn-sm" href="/items/{{ m.other_id }}">查看对方信息</a></div>
           </div>
-        </a>
+        </div>
         {% endfor %}
       </div>
       {% else %}
-      <div class="empty-state"><p>暂无达到阈值的匹配线索</p><span class="muted">当其他同学发布相关寻物/招领信息时，系统会自动计算并推荐</span></div>
+      <div class="empty-state"><p>暂无达到阈值的匹配线索</p><span class="muted">当其他同学发布相关寻物/招领信息时，系统会自动计算并在“智能匹配”中推荐</span></div>
       {% endif %}
     </div>
   </div>
@@ -91,7 +104,7 @@
         </div>
       </form>
       {% elif my_claim %}
-      <div class="flash flash-info" style="margin-bottom:0;">
+      <div class="flash flash-{{ 'success' if my_claim.status == 'approved' else 'info' }}" style="margin-bottom:0;">
         <span>您已于 {{ fmt_dt(my_claim.created_at) }} 提交认领申请，当前状态：{{ claim_status_label(my_claim.status) }}</span>
       </div>
       {% elif current_user and current_user.id == item.user_id %}
@@ -119,7 +132,7 @@
     <div class="side-card">
       <h3>认领申请（{{ item_claims|length }}）</h3>
       {% for c in item_claims %}
-      <div class="claim-item {{ c.status }}" style="padding:10px;margin-bottom:8px;">
+      <div class="claim-item {{ c.status }}">
         <div class="flex between">
           <strong>{{ c.real_name or c.username }}</strong>
           <span class="tag {{ claim_status_class(c.status) }}">{{ claim_status_label(c.status) }}</span>

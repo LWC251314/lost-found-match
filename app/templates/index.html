@@ -1,19 +1,26 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
-  <div>
-    <h1>校园失物招领<br>智能匹配平台</h1>
-    <p>多特征加权匹配算法，让寻物启事与招领信息自动“对上号”。</p>
-    <div class="hero-actions">
-      <a class="btn btn-light" href="/items/new?type=lost">发布寻物启事</a>
-      <a class="btn btn-light" href="/matches">进入智能匹配</a>
+  <div class="hero-inner">
+    <div class="hero-text">
+      <span class="hero-eyebrow">智能匹配 · 让失物更快回家</span>
+      <h1>校园失物招领<br>智能匹配平台</h1>
+      <p class="hero-desc">融合文本相似度、类别、颜色、地点与时间衰减的多特征加权算法，自动为寻物启事与招领信息计算匹配度，并给出可解释的匹配理由。</p>
+      <form class="hero-search" action="/items" method="get">
+        <input type="text" name="q" placeholder="输入物品名称、颜色或地点，例如：黑色雨伞 / 图书馆">
+        <button type="submit" class="btn btn-light">搜索信息</button>
+      </form>
+      <div class="hero-actions">
+        <a class="btn btn-light" href="/items/new?type=lost">发布寻物启事</a>
+        <a class="btn btn-light" href="/items/new?type=found">发布招领信息</a>
+      </div>
     </div>
-  </div>
-  <div class="hero-stats">
-    <div class="hero-stat"><strong>{{ stats.total_lost }}</strong><span>寻物启事</span></div>
-    <div class="hero-stat"><strong>{{ stats.total_found }}</strong><span>招领信息</span></div>
-    <div class="hero-stat"><strong>{{ stats.total_matches }}</strong><span>匹配线索</span></div>
-    <div class="hero-stat"><strong>{{ stats.return_rate }}%</strong><span>招领归还率</span></div>
+    <div class="hero-stats">
+      <div class="hero-stat"><strong>{{ stats.total_lost }}</strong><span>寻物启事</span></div>
+      <div class="hero-stat"><strong>{{ stats.total_found }}</strong><span>招领信息</span></div>
+      <div class="hero-stat"><strong>{{ stats.total_matches }}</strong><span>智能匹配线索</span></div>
+      <div class="hero-stat"><strong>{{ stats.return_rate }}%</strong><span>招领归还率</span></div>
+    </div>
   </div>
 </section>
 
@@ -33,7 +40,8 @@
 </div>
 {% endif %}
 
-<div class="grid-2 mt-24">
+<div class="section-head"><h2>最新信息</h2><a href="/items">进入信息大厅</a></div>
+<div class="grid-2">
   <div class="card">
     <div class="card-head"><h2>最新寻物启事</h2><a href="/items?type=lost">查看全部</a></div>
     {% if recent_lost %}
@@ -46,7 +54,7 @@
       {% endfor %}
     </div>
     {% else %}
-    <div class="empty-state"><p>暂无寻物启事</p></div>
+    <div class="empty-state"><p>暂无寻物启事</p><span class="muted">快来发布第一条寻物信息吧</span></div>
     {% endif %}
   </div>
   <div class="card">
@@ -61,8 +69,24 @@
       {% endfor %}
     </div>
     {% else %}
-    <div class="empty-state"><p>暂无招领信息</p></div>
+    <div class="empty-state"><p>暂无招领信息</p><span class="muted">捡到物品的同学欢迎发布招领信息</span></div>
     {% endif %}
   </div>
+</div>
+
+<div class="section-head"><h2>智能匹配四步走</h2></div>
+<div class="steps">
+  <div class="step"><span class="step-num">01</span><h3>发布信息</h3><p>填写物品名称、类别、颜色、地点与时间，支持上传物品照片。</p></div>
+  <div class="step"><span class="step-num">02</span><h3>自动匹配</h3><p>发布后立即与库中异类信息比对，输出匹配度与分项得分。</p></div>
+  <div class="step"><span class="step-num">03</span><h3>验证认领</h3><p>失主回答物主预设的验证问题，防止冒领与误领。</p></div>
+  <div class="step"><span class="step-num">04</span><h3>完成归还</h3><p>物主审核通过后物品状态自动完结，失物顺利回家。</p></div>
+</div>
+
+<div class="cta-banner">
+  <div>
+    <h3>丢了东西？捡到东西？</h3>
+    <p>立即发布信息，智能匹配引擎会在第一时间为您寻找线索。</p>
+  </div>
+  <a class="btn btn-light" href="/items/new">立即发布信息</a>
 </div>
 {% endblock %}

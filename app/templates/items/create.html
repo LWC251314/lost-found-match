@@ -3,8 +3,9 @@
 <div class="page-head">
   <div>
     <h1>发布{{ type_label(item_type) }}</h1>
-    <p>请尽量完整地填写物品特征，信息越详细，智能匹配越准确</p>
+    <p>信息越完整，智能匹配越准确；发布后系统将立即为您检索可能相关的线索</p>
   </div>
+  <a class="btn btn-outline" href="/items">返回信息大厅</a>
 </div>
 
 <div class="card">
@@ -13,8 +14,8 @@
     <div class="form-grid">
       <div class="field full {% if errors.get('title') %}has-error{% endif %}">
         <label for="title">标题<span class="required">*</span></label>
-        <input type="text" id="title" name="title" value="{{ form.get('title', '') }}" placeholder="例如：黑色折叠雨伞 / 校园卡">
-        {% if errors.get('title') %}<span class="field-error">{{ errors.get('title') }}</span>{% endif %}
+        <input type="text" id="title" name="title" value="{{ form.get('title', '') }}" placeholder="例如：黑色折叠雨伞 / 校园卡 / 白色蓝牙耳机">
+        {% if errors.get('title') %}<span class="field-error">{{ errors.get('title') }}</span>{% else %}<span class="hint">2-50 个字符，包含物品名称与主要特征更利于匹配</span>{% endif %}
       </div>
       <div class="field {% if errors.get('category') %}has-error{% endif %}">
         <label for="category">物品类别<span class="required">*</span></label>
@@ -46,7 +47,7 @@
       <div class="field {% if errors.get('event_time') %}has-error{% endif %}">
         <label for="event_time">{% if item_type == 'lost' %}丢失时间{% else %}拾取时间{% endif %}<span class="required">*</span></label>
         <input type="datetime-local" id="event_time" name="event_time" value="{{ form.get('event_time', '') }}">
-        {% if errors.get('event_time') %}<span class="field-error">{{ errors.get('event_time') }}</span>{% endif %}
+        {% if errors.get('event_time') %}<span class="field-error">{{ errors.get('event_time') }}</span>{% else %}<span class="hint">时间越接近，匹配得分越高</span>{% endif %}
       </div>
       <div class="field {% if errors.get('image') %}has-error{% endif %}">
         <label for="image">物品照片（选填）</label>
@@ -57,13 +58,14 @@
       </div>
       <div class="field full {% if errors.get('description') %}has-error{% endif %}">
         <label for="description">详细描述<span class="required">*</span></label>
-        <textarea id="description" name="description" placeholder="描述物品特征，如品牌、型号、颜色、图案、磨损情况等（5-500 字）">{{ form.get('description', '') }}</textarea>
+        <textarea id="description" name="description" data-maxlength="500" placeholder="描述物品特征，如品牌、型号、颜色、图案、磨损情况等（5-500 字）">{{ form.get('description', '') }}</textarea>
+        <div class="char-counter">0 / 500</div>
         {% if errors.get('description') %}<span class="field-error">{{ errors.get('description') }}</span>{% endif %}
       </div>
       <div class="field {% if errors.get('verify_question') %}has-error{% endif %}">
         <label for="verify_question">验证问题{% if item_type == 'found' %}<span class="required">*</span>{% endif %}</label>
         <input type="text" id="verify_question" name="verify_question" value="{{ form.get('verify_question', '') }}" placeholder="例如：物品上有什么特殊标记？">
-        <span class="hint">用于防冒领，仅物主与管理员可见答案</span>
+        <span class="hint">用于防冒领；答案仅物主与管理员在审核时可查看</span>
         {% if errors.get('verify_question') %}<span class="field-error">{{ errors.get('verify_question') }}</span>{% endif %}
       </div>
       <div class="field {% if errors.get('verify_answer') %}has-error{% endif %}">
@@ -73,7 +75,7 @@
       </div>
     </div>
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary">发布信息</button>
+      <button type="submit" class="btn btn-primary">发布信息并开始智能匹配</button>
       <a class="btn btn-outline" href="/items">取消</a>
     </div>
   </form>
