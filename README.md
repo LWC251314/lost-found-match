@@ -17,6 +17,9 @@ B/S 架构课程设计项目（实验三 Web 综合实验）：面向校园场�
 python -m pip install -r requirements.txt   # 安装 Flask 3.x
 python scripts/seed_data.py   # 初始化数据库并写入演示数据（含默认账号）
 python run.py                 # 启动服务：http://127.0.0.1:5000
+
+# 运行单元测试（6 个测试文件、55 个用例）
+python -m unittest discover -s tests -v
 ```
 
 默认账号：
@@ -48,7 +51,7 @@ lost-found-match/
 │   └── static/            # CSS / JS / 上传目录
 ├── scripts/               # 数据库初始化、演示数据、匹配算法演示脚本
 ├── docs/                  # 需求、数据库、算法与课程设计文档
-└── tests/                 # 单元测试（待补充）
+└── tests/                 # 单元测试（6 个文件、55 个用例）
 ```
 
 ## 页面路由

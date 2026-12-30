@@ -103,6 +103,12 @@ def main():
          "closed", days_ago(5, 13, 0)),
         (sunqi_id, "lost", "黑色保温杯", "生活用品", "黑色", "第一食堂", days_ago(5, 12, 0),
          "黑色保温杯，杯底有卡通小熊贴纸", "", "", "closed", days_ago(5, 13, 30)),
+        # 17~18. 蓝色充电宝：寻物与招领（含待审核认领申请）
+        (wangwu_id, "lost", "蓝色充电宝", "电子数码", "蓝色", "图书馆二楼", days_ago(1, 14, 0),
+         "蓝色充电宝，自带一根白色数据线", "", "", "open", days_ago(1, 14, 20)),
+        (demo_id, "found", "蓝色充电宝", "电子数码", "蓝色", "图书馆三楼", days_ago(1, 15, 30),
+         "图书馆三楼捡到蓝色充电宝，自带一条数据线，已交到前台",
+         "充电宝自带什么线？", "自带一根白色数据线", "claiming", days_ago(1, 15, 40)),
     ]
     item_ids = [insert_item(db, spec) for spec in item_specs]
 
@@ -116,6 +122,14 @@ def main():
          "approved", "核对贴纸无误，已归还", days_ago(5, 14, 0).strftime("%Y-%m-%d %H:%M:%S"), approved_time),
     )
 
+    # 演示用的待审核认领申请：王同学申请认领张同学发布的「蓝色充电宝」
+    power_item_id = item_ids[17]
+    db.execute(
+        """INSERT INTO claims (item_id, applicant_id, message, verify_input, status, created_at)
+           VALUES (?,?,?,?,?,?)""",
+        (power_item_id, wangwu_id, "是我在图书馆二楼丢的充电宝，可提供购买记录", "自带一根白色数据线",
+         "pending", days_ago(1, 16, 10).strftime("%Y-%m-%d %H:%M:%S")),
+    )
 
     # 对所有进行中的信息运行匹配算法，生成匹配记录
     for row in db.query("SELECT id FROM items WHERE status<>'closed' ORDER BY id"):
