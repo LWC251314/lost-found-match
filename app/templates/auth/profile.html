@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <h1>个人中心</h1>
+    <p class="auth-sub">维护联系方式与身份信息，认领审核时物主会据此核验身份</p>
+    <form method="post" action="/auth/profile" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="username_view">登录账号</label>
+          <input type="text" id="username_view" value="{{ current_user.username }}" readonly>
+        </div>
+        <div class="field {% if errors.get('real_name') %}has-error{% endif %}">
+          <label for="real_name">姓名 / 昵称<span class="required">*</span></label>
+          <input type="text" id="real_name" name="real_name" value="{{ form.get('real_name', '') }}" placeholder="例如：张同学">
+          {% if errors.get('real_name') %}<span class="field-error">{{ errors.get('real_name') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('student_id') %}has-error{% endif %}">
+          <label for="student_id">学号（选填）</label>
+          <input type="text" id="student_id" name="student_id" value="{{ form.get('student_id', '') or '' }}" placeholder="4-20 位字母或数字">
+          {% if errors.get('student_id') %}<span class="field-error">{{ errors.get('student_id') }}</span>{% endif %}
+        </div>
+        <div class="field {% if errors.get('phone') %}has-error{% endif %}">
+          <label for="phone">手机号（选填）</label>
+          <input type="text" id="phone" name="phone" value="{{ form.get('phone', '') or '' }}" placeholder="11 位手机号">
+          {% if errors.get('phone') %}<span class="field-error">{{ errors.get('phone') }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-block">保存资料</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card auth-card">
+    <h2>修改登录密码</h2>
+    <p class="auth-sub">修改成功后当前会话保持登录，下次登录请使用新密码</p>
+    <form method="post" action="/auth/password" novalidate>
+      <div class="form-grid">
+        <div class="field {% if pw_errors.get('old_password') %}has-error{% endif %}">
+          <label for="old_password">当前密码<span class="required">*</span></label>
+          <input type="password" id="old_password" name="old_password" autocomplete="current-password">
+          {% if pw_errors.get('old_password') %}<span class="field-error">{{ pw_errors.get('old_password') }}</span>{% endif %}
+        </div>
+        <div class="field {% if pw_errors.get('new_password') %}has-error{% endif %}">
+          <label for="new_password">新密码<span class="required">*</span></label>
+          <input type="password" id="new_password" name="new_password" placeholder="不少于 6 位" autocomplete="new-password">
+          {% if pw_errors.get('new_password') %}<span class="field-error">{{ pw_errors.get('new_password') }}</span>{% endif %}
+        </div>
+        <div class="field {% if pw_errors.get('new_password2') %}has-error{% endif %}">
+          <label for="new_password2">确认新密码<span class="required">*</span></label>
+          <input type="password" id="new_password2" name="new_password2" autocomplete="new-password">
+          {% if pw_errors.get('new_password2') %}<span class="field-error">{{ pw_errors.get('new_password2') }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-outline btn-block">修改密码</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

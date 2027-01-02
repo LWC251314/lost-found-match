@@ -121,3 +121,21 @@ def validate_claim(form):
     if len(message) > 200:
         errors["message"] = "补充说明不能超过 200 个字符"
     return {"verify_input": verify_input, "message": message}, errors
+
+
+
+def validate_profile(form):
+    """校验个人资料表单：姓名必填，学号与手机号选填但需符合格式。"""
+    real_name = form.get("real_name", "").strip()
+    student_id = form.get("student_id", "").strip()
+    phone = form.get("phone", "").strip()
+    errors = {}
+    if not real_name:
+        errors["real_name"] = "请填写姓名或昵称"
+    elif len(real_name) > 20:
+        errors["real_name"] = "姓名或昵称不能超过 20 个字符"
+    if student_id and not USERNAME_RE.match(student_id):
+        errors["student_id"] = "学号格式不正确（4-20 位字母或数字）"
+    if phone and not PHONE_RE.match(phone):
+        errors["phone"] = "手机号格式不正确"
+    return {"real_name": real_name, "student_id": student_id, "phone": phone}, errors
